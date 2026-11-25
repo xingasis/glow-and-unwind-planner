@@ -81,13 +81,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "今晚有光" },
+      { title: "一夕自在" },
       { name: "theme-color", content: "#f6f1e6" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "description", content: "今晚有光 · 温柔安排夜晚的私人小工具" },
+      { name: "description", content: "一夕自在 · 温柔安排夜晚的私人小工具" },
       
-      { property: "og:title", content: "今晚有光" },
-      { property: "og:description", content: "今晚有光 · 温柔安排夜晚的私人小工具" },
+      { property: "og:title", content: "一夕自在" },
+      { property: "og:description", content: "一夕自在 · 温柔安排夜晚的私人小工具" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       

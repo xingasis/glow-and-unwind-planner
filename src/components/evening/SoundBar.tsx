@@ -64,7 +64,7 @@ export function SoundBar({ ready, kind, on, volume, onKind, onOn, onVolume }: Pr
           {on ? "停止" : "播放"}
         </button>
       </div>
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="选择声景">
+      <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="选择声景">
         {SOUNDS.map((s) => (
           <button
             key={s.id}
@@ -75,7 +75,7 @@ export function SoundBar({ ready, kind, on, volume, onKind, onOn, onVolume }: Pr
               if (!on) onOn(true);
             }}
             className={cn(
-              "h-11 rounded-full text-sm transition-colors",
+              "h-11 rounded-full text-[13px] transition-colors",
               kind === s.id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
             )}
           >

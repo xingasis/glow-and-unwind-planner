@@ -1,6 +1,6 @@
 import type { ContextId } from "./data";
 import type { PlanItem } from "./schedule";
-import type { SoundKind } from "./sound";
+import { isSoundKind, type SoundKind } from "./sound";
 
 export interface HistoryEntry {
   date: string;
@@ -70,6 +70,7 @@ export function loadSaved(now: Date): Saved {
     const parsed = JSON.parse(raw) as Partial<Saved>;
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.plan)) return base;
     const s: Saved = { ...base, ...parsed, v: 1 };
+    if (!isSoundKind(s.sound)) s.sound = "nature";
     if (s.date !== base.date) {
       const entry: HistoryEntry = {
         date: s.date,

@@ -10,7 +10,7 @@ import { PlanList } from "./PlanList";
 import { ReadingCards } from "./ReadingCards";
 import { SoundBar } from "./SoundBar";
 
-export const BRAND = "今晚有光";
+export const BRAND = "一夕自在";
 const LIFEOS_URL = "https://chatgpt.com/space/page_5b2a5dc045308191ab887c5fe5cdb82a";
 
 export function EveningApp() {
@@ -275,6 +275,88 @@ export function EveningApp() {
           </div>
         </section>
 
+
+        {/* Hints */}
+        <section aria-label="小提示" className="flex flex-col gap-3">
+          {hints.map((h) => (
+            <div key={h.id} className="surface animate-rise flex items-center gap-3 px-4 py-3">
+              <div className="flex-1">
+                <p className="text-sm font-medium">{h.title}</p>
+                <p className="text-xs text-muted-foreground">{h.body}</p>
+              </div>
+              {h.add && (
+                <button onClick={() => addActivity(h.add as string)} className="h-10 shrink-0 rounded-full bg-tea-soft px-4 text-sm">
+                  加入
+                </button>
+              )}
+              {h.action === "light" && (
+                <button onClick={() => setMode("light")} className="h-10 shrink-0 rounded-full bg-gold-soft px-4 text-sm text-gold-foreground">
+                  轻量
+                </button>
+              )}
+            </div>
+          ))}
+          <label className="surface flex flex-col gap-2 px-4 py-3">
+            <span className="text-sm font-medium">工作停机 · 明天第一步</span>
+            <span className="text-xs text-muted-foreground">合上电脑前，替 AI 工作留一句话，明早直接接着走。</span>
+            <input
+              value={s.firstStep}
+              onChange={(e) => up({ firstStep: e.target.value })}
+              placeholder="例如：打开草稿，改完第三段"
+              className="h-11 rounded-xl border border-input bg-background px-3 text-sm placeholder:text-muted-foreground/70"
+            />
+          </label>
+        </section>
+
+        {/* Library */}
+        <section id="library" aria-labelledby="lib-title" className="flex scroll-mt-6 flex-col gap-4 pt-4">
+          <h2 id="lib-title" className="px-1 font-display text-xl">活动库</h2>
+          {GROUPS.map((g) => {
+            const acts = ACTIVITIES.filter((a) => a.group === g.id);
+            return (
+              <div key={g.id} className="surface p-4">
+                <div className="mb-3 flex items-baseline justify-between">
+                  <h3 className="font-display text-base">{g.name}</h3>
+                  <span className="text-xs text-muted-foreground">{g.sub}</span>
+                </div>
+                <div className={cn("grid gap-2", acts.length === 4 || acts.length === 1 ? "grid-cols-2" : "grid-cols-3")}>
+                  {acts.map((a) => {
+                    const on = planIds.includes(a.id);
+                    return (
+                      <button
+                        key={a.id}
+                        onClick={() => toggleActivity(a.id)}
+                        aria-pressed={on}
+                        className={cn(
+                          "flex min-h-16 flex-col items-center justify-center rounded-2xl px-2 py-2 text-sm transition-all active:scale-95",
+                          on ? "bg-primary text-primary-foreground shadow-soft" : "bg-muted text-foreground",
+                        )}
+                      >
+                        <span>{a.name}</span>
+                        <span className={cn("text-[11px]", on ? "opacity-80" : "text-muted-foreground")}>
+                          {a.options ? `${s.plan.find((p) => p.id === a.id)?.minutes ?? a.minutes}` : a.minutes} 分
+                          {a.parallelOk && " · 可并行"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {g.id === "late" && market && (
+                  <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                    美股今晚 {hhmm(market.open)} 开盘（{market.dst ? "夏令时" : "冬令时"}）
+                    {market.weekend ? " · 今日周末休市" : ""} · 节假日未验证
+                  </p>
+                )}
+                {g.id === "device" && bothFace && (
+                  <p className="mt-3 rounded-xl bg-gold-soft px-3 py-2 text-xs text-gold-foreground">
+                    美容仪和刮痧，建议分开两晚，皮肤会更舒服。
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </section>
+
         {/* Current combination */}
         <section aria-labelledby="combo-title" className="flex flex-col gap-3">
           <div className="flex items-end justify-between px-1">
@@ -338,87 +420,6 @@ export function EveningApp() {
               </div>
             </div>
           )}
-        </section>
-
-        {/* Hints */}
-        <section aria-label="小提示" className="flex flex-col gap-3">
-          {hints.map((h) => (
-            <div key={h.id} className="surface animate-rise flex items-center gap-3 px-4 py-3">
-              <div className="flex-1">
-                <p className="text-sm font-medium">{h.title}</p>
-                <p className="text-xs text-muted-foreground">{h.body}</p>
-              </div>
-              {h.add && (
-                <button onClick={() => addActivity(h.add as string)} className="h-10 shrink-0 rounded-full bg-tea-soft px-4 text-sm">
-                  加入
-                </button>
-              )}
-              {h.action === "light" && (
-                <button onClick={() => setMode("light")} className="h-10 shrink-0 rounded-full bg-gold-soft px-4 text-sm text-gold-foreground">
-                  轻量
-                </button>
-              )}
-            </div>
-          ))}
-          <label className="surface flex flex-col gap-2 px-4 py-3">
-            <span className="text-sm font-medium">工作停机 · 明天第一步</span>
-            <span className="text-xs text-muted-foreground">合上电脑前，替 AI 工作留一句话，明早直接接着走。</span>
-            <input
-              value={s.firstStep}
-              onChange={(e) => up({ firstStep: e.target.value })}
-              placeholder="例如：打开草稿，改完第三段"
-              className="h-11 rounded-xl border border-input bg-background px-3 text-sm placeholder:text-muted-foreground/70"
-            />
-          </label>
-        </section>
-
-        {/* Library */}
-        <section id="library" aria-labelledby="lib-title" className="flex scroll-mt-6 flex-col gap-4 pt-4">
-          <h2 id="lib-title" className="px-1 font-display text-xl">活动库</h2>
-          {GROUPS.map((g) => {
-            const acts = ACTIVITIES.filter((a) => a.group === g.id);
-            return (
-              <div key={g.id} className="surface p-4">
-                <div className="mb-3 flex items-baseline justify-between">
-                  <h3 className="font-display text-base">{g.name}</h3>
-                  <span className="text-xs text-muted-foreground">{g.sub}</span>
-                </div>
-                <div className={cn("grid gap-2", acts.length === 4 ? "grid-cols-2" : "grid-cols-3")}>
-                  {acts.map((a) => {
-                    const on = planIds.includes(a.id);
-                    return (
-                      <button
-                        key={a.id}
-                        onClick={() => toggleActivity(a.id)}
-                        aria-pressed={on}
-                        className={cn(
-                          "flex min-h-16 flex-col items-center justify-center rounded-2xl px-2 py-2 text-sm transition-all active:scale-95",
-                          on ? "bg-primary text-primary-foreground shadow-soft" : "bg-muted text-foreground",
-                        )}
-                      >
-                        <span>{a.name}</span>
-                        <span className={cn("text-[11px]", on ? "opacity-80" : "text-muted-foreground")}>
-                          {a.options ? `${s.plan.find((p) => p.id === a.id)?.minutes ?? a.minutes}` : a.minutes} 分
-                          {a.parallelOk && " · 可并行"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {g.id === "prep" && market && (
-                  <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                    美股今晚 {hhmm(market.open)} 开盘（{market.dst ? "夏令时" : "冬令时"}）
-                    {market.weekend ? " · 今日周末休市" : ""} · 节假日未验证
-                  </p>
-                )}
-                {g.id === "device" && bothFace && (
-                  <p className="mt-3 rounded-xl bg-gold-soft px-3 py-2 text-xs text-gold-foreground">
-                    美容仪和刮痧，建议分开两晚，皮肤会更舒服。
-                  </p>
-                )}
-              </div>
-            );
-          })}
         </section>
 
         {/* Reading */}
