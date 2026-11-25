@@ -1,0 +1,95 @@
+import type { ContextId } from "./data";
+import type { PlanItem } from "./schedule";
+import type { SoundKind } from "./sound";
+
+export interface HistoryEntry {
+  date: string;
+  items: string[];
+  done: string[];
+  skipped: string[];
+  meditation: number | null;
+}
+export interface Saved {
+  v: 1;
+  date: string;
+  plan: PlanItem[];
+  done: string[];
+  skipped: string[];
+  meditationOn: boolean;
+  meditation: number;
+  prevMeditation: number;
+  mode: "calm" | "light";
+  context: ContextId;
+  sound: SoundKind;
+  soundOn: boolean;
+  volume: number;
+  bedtime: string;
+  firstStep: string;
+  history: HistoryEntry[];
+}
+
+export const STORAGE_KEY = "lifeos-evening:v1";
+
+/** The "night" runs until 04:00, so 1am still belongs to tonight. */
+export function nightKey(d: Date): string {
+  const x = new Date(d.getTime() - 4 * 3600000);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+}
+
+export function defaults(now: Date): Saved {
+  return {
+    v: 1,
+    date: nightKey(now),
+    plan: [
+      { id: "shower", minutes: 15, parallel: false },
+      { id: "wash", minutes: 5, parallel: false },
+      { id: "skincare", minutes: 5, parallel: false },
+      { id: "book", minutes: 10, parallel: false },
+    ],
+    done: [],
+    skipped: [],
+    meditationOn: true,
+    meditation: 30,
+    prevMeditation: 30,
+    mode: "calm",
+    context: "unwashed",
+    sound: "nature",
+    soundOn: true,
+    volume: 0.4,
+    bedtime: "23:30",
+    firstStep: "",
+    history: [],
+  };
+}
+
+export function loadSaved(now: Date): Saved {
+  const base = defaults(now);
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<Saved>;
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.plan)) return base;
+    const s: Saved = { ...base, ...parsed, v: 1 };
+    if (s.date !== base.date) {
+      const entry: HistoryEntry = {
+        date: s.date,
+        items: s.plan.map((p) => p.id),
+        done: s.done,
+        skipped: s.skipped,
+        meditation: s.meditationOn ? s.meditation : null,
+      };
+      return { ...s, date: base.date, done: [], skipped: [], history: [entry, ...s.history].slice(0, 30) };
+    }
+    return s;
+  } catch {
+    return base;
+  }
+}
+
+export function persist(s: Saved): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+  } catch {
+    /* storage full or blocked: stay in memory */
+  }
+}

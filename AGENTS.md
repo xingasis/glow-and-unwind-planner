@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- App is a single mobile-first route (`/`) composed from `src/components/evening/*`; pure logic (schedule, market open, storage, hints, sound) lives in `src/lib/evening/*` so it stays unit-testable.
+- User data stays in localStorage only (key versioned in storage.ts); never send private records to third parties.
+- US market open is derived via Intl `America/New_York`; holidays are not verified and the UI must say so.
+- Soundscapes are WebAudio-synthesised (no audio files, no melodies) to stay light and copyright-free.
+- PWA is manifest-only for now; add an app-shell service worker only via the guarded vite-plugin-pwa approach.
