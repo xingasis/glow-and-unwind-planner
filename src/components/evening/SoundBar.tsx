@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 
-import { SOUNDS, setVolume, startSound, stopSound, type SoundKind } from "@/lib/evening/sound";
+import { SOUNDS, setVolume, startSound, stopSound, variantCount, variantName, type SoundKind } from "@/lib/evening/sound";
 import { cn } from "@/lib/utils";
 
 interface Props {
   ready: boolean;
   kind: SoundKind;
+  variant: number;
   on: boolean;
   volume: number;
-  onKind: (k: SoundKind) => void;
+  onKind: (k: SoundKind, variant: number) => void;
   onOn: (v: boolean) => void;
   onVolume: (v: number) => void;
 }
 
-export function SoundBar({ ready, kind, on, volume, onKind, onOn, onVolume }: Props) {
+export function SoundBar({ ready, kind, variant, on, volume, onKind, onOn, onVolume }: Props) {
   const [status, setStatus] = useState<"off" | "playing" | "blocked">("off");
   const volRef = useRef(volume);
   volRef.current = volume;
@@ -27,9 +28,9 @@ export function SoundBar({ ready, kind, on, volume, onKind, onOn, onVolume }: Pr
     }
     let cancelled = false;
     const unlock = () => {
-      void startSound(kind, volRef.current).then((ok) => !cancelled && setStatus(ok ? "playing" : "blocked"));
+      void startSound(kind, volRef.current, variant).then((ok) => !cancelled && setStatus(ok ? "playing" : "blocked"));
     };
-    void startSound(kind, volRef.current).then((ok) => {
+    void startSound(kind, volRef.current, variant).then((ok) => {
       if (cancelled) return;
       setStatus(ok ? "playing" : "blocked");
       if (!ok) window.addEventListener("pointerdown", unlock, { once: true });
@@ -38,7 +39,7 @@ export function SoundBar({ ready, kind, on, volume, onKind, onOn, onVolume }: Pr
       cancelled = true;
       window.removeEventListener("pointerdown", unlock);
     };
-  }, [ready, on, kind]);
+  }, [ready, on, kind, variant]);
 
   useEffect(() => setVolume(volume), [volume]);
   useEffect(() => () => stopSound(), []);
@@ -71,7 +72,8 @@ export function SoundBar({ ready, kind, on, volume, onKind, onOn, onVolume }: Pr
             role="radio"
             aria-checked={kind === s.id}
             onClick={() => {
-              onKind(s.id);
+              // tap the selected one again to hear the next variant
+              onKind(s.id, kind === s.id ? (variant + 1) % variantCount(s.id) : 0);
               if (!on) onOn(true);
             }}
             className={cn(
@@ -82,6 +84,20 @@ export function SoundBar({ ready, kind, on, volume, onKind, onOn, onVolume }: Pr
             {s.label}
           </button>
         ))}
+      </div>
+      <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
+        <span>
+          {variantName(kind, variant)} · 第 {(variant % variantCount(kind)) + 1}/{variantCount(kind)} 款
+        </span>
+        <button
+          onClick={() => {
+            onKind(kind, (variant + 1) % variantCount(kind));
+            if (!on) onOn(true);
+          }}
+          className="h-9 rounded-full bg-tea-soft px-4 text-foreground"
+        >
+          换一款
+        </button>
       </div>
       <label className="flex items-center gap-3 text-xs text-muted-foreground">
         音量

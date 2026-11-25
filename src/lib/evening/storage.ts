@@ -21,6 +21,7 @@ export interface Saved {
   mode: "calm" | "light";
   context: ContextId;
   sound: SoundKind;
+  soundVariant: number;
   soundOn: boolean;
   volume: number;
   bedtime: string;
@@ -44,7 +45,7 @@ export function defaults(now: Date): Saved {
       { id: "shower", minutes: 15, parallel: false },
       { id: "wash", minutes: 5, parallel: false },
       { id: "skincare", minutes: 5, parallel: false },
-      { id: "book", minutes: 10, parallel: false },
+      { id: "book", minutes: 15, parallel: false },
     ],
     done: [],
     skipped: [],
@@ -54,6 +55,7 @@ export function defaults(now: Date): Saved {
     mode: "calm",
     context: "unwashed",
     sound: "nature",
+    soundVariant: 0,
     soundOn: true,
     volume: 0.4,
     bedtime: "23:30",
@@ -71,6 +73,7 @@ export function loadSaved(now: Date): Saved {
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.plan)) return base;
     const s: Saved = { ...base, ...parsed, v: 1 };
     if (!isSoundKind(s.sound)) s.sound = "nature";
+    if (typeof s.soundVariant !== "number") s.soundVariant = 0;
     if (s.date !== base.date) {
       const entry: HistoryEntry = {
         date: s.date,

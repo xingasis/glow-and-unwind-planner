@@ -87,6 +87,17 @@ export function EveningApp() {
     if (planIds.includes(id)) up({ plan: s.plan.filter((p) => p.id !== id) });
     else addActivity(id);
   };
+  const setMinutes = (id: string, minutes: number) => {
+    const a = getActivity(id);
+    if (!a) return;
+    setS((prev) => ({
+      ...prev,
+      plan: prev.plan.some((p) => p.id === id)
+        ? prev.plan.map((p) => (p.id === id ? { ...p, minutes } : p))
+        : [...prev.plan, { id, minutes, parallel: false }],
+      skipped: prev.skipped.filter((x) => x !== id),
+    }));
+  };
   const addActivity = (id: string) => {
     const a = getActivity(id);
     if (!a || planIds.includes(id)) return;
@@ -175,7 +186,8 @@ export function EveningApp() {
           kind={s.sound}
           on={s.soundOn}
           volume={s.volume}
-          onKind={(k) => up({ sound: k })}
+          variant={s.soundVariant}
+          onKind={(k, v) => up({ sound: k, soundVariant: v })}
           onOn={(v) => up({ soundOn: v })}
           onVolume={(v) => up({ volume: v })}
         />
@@ -289,11 +301,6 @@ export function EveningApp() {
                   加入
                 </button>
               )}
-              {h.action === "light" && (
-                <button onClick={() => setMode("light")} className="h-10 shrink-0 rounded-full bg-gold-soft px-4 text-sm text-gold-foreground">
-                  轻量
-                </button>
-              )}
             </div>
           ))}
           <label className="surface flex flex-col gap-2 px-4 py-3">
@@ -322,9 +329,10 @@ export function EveningApp() {
                 <div className={cn("grid gap-2", acts.length === 4 || acts.length === 1 ? "grid-cols-2" : "grid-cols-3")}>
                   {acts.map((a) => {
                     const on = planIds.includes(a.id);
+                    const cur = s.plan.find((p) => p.id === a.id)?.minutes;
                     return (
+                      <div key={a.id} className="flex flex-col gap-1.5">
                       <button
-                        key={a.id}
                         onClick={() => toggleActivity(a.id)}
                         aria-pressed={on}
                         className={cn(
@@ -338,6 +346,24 @@ export function EveningApp() {
                           {a.parallelOk && " · 可并行"}
                         </span>
                       </button>
+                      {a.options && (
+                        <div className="flex gap-1" role="group" aria-label={`${a.name}时长`}>
+                          {a.options.map((m) => (
+                            <button
+                              key={m}
+                              onClick={() => setMinutes(a.id, m)}
+                              aria-pressed={on && cur === m}
+                              className={cn(
+                                "h-8 flex-1 rounded-full text-[11px] tabular-nums transition-colors",
+                                on && cur === m ? "bg-gold-soft text-gold-foreground" : "bg-background/60 text-muted-foreground",
+                              )}
+                            >
+                              {m}′
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      </div>
                     );
                   })}
                 </div>

@@ -28,7 +28,7 @@ export const ACTIVITIES: Activity[] = [
   { id: "beauty", name: "美容仪", minutes: 10, group: "device" },
   { id: "massager", name: "按摩仪", minutes: 15, group: "device", parallelOk: true },
   { id: "moxa", name: "艾灸仪", minutes: 30, group: "device", parallelOk: true },
-  { id: "book", name: "纸书", minutes: 10, group: "quiet", options: [5, 10, 15] },
+  { id: "book", name: "纸书", minutes: 15, group: "quiet", options: [5, 15, 30] },
   { id: "journal", name: "日记", minutes: 5, group: "quiet" },
 
   { id: "music", name: "音乐", minutes: 10, group: "quiet", parallelOk: true },
