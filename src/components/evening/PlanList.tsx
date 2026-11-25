@@ -128,13 +128,13 @@ function Row(p: {
     >
       <div
         className={cn(
-          "surface p-4 transition-[box-shadow,background-color] duration-300",
+          "surface px-3 py-2.5 transition-[box-shadow,background-color] duration-300",
           isDragging && "shadow-glow",
           p.done && "bg-tea-soft",
           p.leaving && "animate-drift",
         )}
       >
-        <div className="flex items-start gap-3">
+        <div className="flex items-center gap-2">
           <button
             ref={setActivatorNodeRef}
             {...attributes}
@@ -156,18 +156,18 @@ function Row(p: {
             aria-pressed={p.done}
             aria-label={p.done ? `${a.name}：已完成，点按取消` : `标记 ${a.name} 完成`}
             className={cn(
-              "mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+              "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
               p.done ? "border-tea bg-tea text-primary-foreground" : "border-border",
             )}
           >
             {p.done && (
-              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="11" height="11" viewBox="0 0 14 14" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2">
                 <path d="M3 7.5 6 10l5-6" />
               </svg>
             )}
           </button>
           <div className="min-w-0 flex-1">
-            <p className={cn("font-display text-lg leading-snug", p.done && "text-muted-foreground line-through decoration-1")}>
+            <p className={cn("font-display text-base leading-snug", p.done && "text-muted-foreground line-through decoration-1")}>
               {a.name}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -176,13 +176,13 @@ function Row(p: {
             </p>
           </div>
           <div className="text-right">
-            <p className="font-display text-xl tabular-nums text-foreground">{p.finish ? hhmm(p.finish) : "--:--"}</p>
+            <p className="font-display text-lg tabular-nums leading-tight text-foreground">{p.finish ? hhmm(p.finish) : "--:--"}</p>
             <p className="text-[11px] text-muted-foreground">预计完成</p>
           </div>
         </div>
 
         {(p.wait > 0 || a.options || canParallel) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 pl-[5.25rem]">
+          <div className="mt-2 flex flex-wrap items-center gap-2 pl-[4.25rem]">
             {p.wait > 0 && (
               <span className="rounded-full bg-gold-soft px-3 py-1 text-xs text-gold-foreground">
                 等待开盘 {p.wait} 分钟

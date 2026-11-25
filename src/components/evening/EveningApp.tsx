@@ -7,6 +7,7 @@ import { buildSchedule, type PlanItem } from "@/lib/evening/schedule";
 import { STORAGE_KEY, defaults, loadSaved, persist, type Saved } from "@/lib/evening/storage";
 import { cn } from "@/lib/utils";
 import { PlanList } from "./PlanList";
+import { suggestDrops } from "@/lib/evening/trim";
 import { ReadingCards } from "./ReadingCards";
 import { SoundBar } from "./SoundBar";
 
@@ -83,6 +84,7 @@ export function EveningApp() {
     if (m === "light") up({ mode: m, prevMeditation: s.meditation, meditation: 5 });
     else up({ mode: m, meditation: s.prevMeditation || 30 });
   };
+  const drops = budget !== null && budget < 0 ? suggestDrops(s.plan, -budget, s.done) : [];
   const toggleActivity = (id: string) => {
     if (planIds.includes(id)) up({ plan: s.plan.filter((p) => p.id !== id) });
     else addActivity(id);
@@ -343,7 +345,9 @@ export function EveningApp() {
                         <span>{a.name}</span>
                         <span className={cn("text-[11px]", on ? "opacity-80" : "text-muted-foreground")}>
                           {a.options ? `${s.plan.find((p) => p.id === a.id)?.minutes ?? a.minutes}` : a.minutes} 分
-                          {a.parallelOk && " · 可并行"}
+                          {on && schedule?.slots[a.id]
+                            ? ` · ${hhmm(schedule.slots[a.id]!.finish)} 完成`
+                            : a.parallelOk && " · 可并行"}
                         </span>
                       </button>
                       {a.options && (
@@ -417,6 +421,29 @@ export function EveningApp() {
               {budget !== null && (budget >= 0 ? ` · 余 ${budget} 分` : ` · 超出 ${-budget} 分`)}
             </span>
           </div>
+
+          {budget !== null && budget < 0 && drops.length > 0 && (
+            <div className="surface flex flex-col gap-2 px-4 py-3">
+              <p className="text-sm">
+                超出 {-budget} 分钟 · <span className="text-muted-foreground">放下这些，就能按时入睡</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {drops.map((id) => {
+                  const it = s.plan.find((p) => p.id === id);
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => skip(id)}
+                      className="h-10 rounded-full bg-gold-soft px-4 text-sm text-gold-foreground"
+                    >
+                      今晚不做 · {getActivity(id)?.name} {it?.minutes}′
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-muted-foreground">冥想会一直留着。</p>
+            </div>
+          )}
 
           <PlanList
             items={s.plan}
