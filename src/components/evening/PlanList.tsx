@@ -17,7 +17,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
 
-import { getActivity } from "@/lib/evening/data";
+import { getActivity, planItemName } from "@/lib/evening/data";
 import { hhmm } from "@/lib/evening/market";
 import type { PlanItem, Schedule } from "@/lib/evening/schedule";
 import { cn } from "@/lib/utils";
@@ -69,7 +69,7 @@ export function PlanList({ items, schedule, done, onChange, onToggleDone, onSkip
   if (items.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted-foreground">
-        今晚很空，也很好。可以从下方活动库挑一两件。
+        今晚很空，也很好。可以从上方活动库挑一两件。
       </p>
     );
   }
@@ -77,7 +77,7 @@ export function PlanList({ items, schedule, done, onChange, onToggleDone, onSkip
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-        <ol className="flex flex-col gap-3">
+        <ol className="flex flex-col gap-2">
           {items.map((it, idx) => (
             <Row
               key={it.id}
@@ -86,7 +86,6 @@ export function PlanList({ items, schedule, done, onChange, onToggleDone, onSkip
               total={items.length}
               finish={schedule?.slots[it.id]?.finish ?? null}
               wait={schedule?.slots[it.id]?.waitMin ?? 0}
-              parallelWith={schedule?.slots[it.id]?.parallelWith ?? null}
               done={done.includes(it.id)}
               leaving={leaving === it.id}
               onMove={(d) => move(idx, d)}
@@ -107,7 +106,6 @@ function Row(p: {
   total: number;
   finish: Date | null;
   wait: number;
-  parallelWith: string | null;
   done: boolean;
   leaving: boolean;
   onMove: (d: -1 | 1) => void;
@@ -116,10 +114,11 @@ function Row(p: {
   onSkip: () => void;
 }) {
   const a = getActivity(p.item.id);
+  const name = planItemName(p.item);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: p.item.id });
-  if (!a) return null;
-  const canParallel = !!a.parallelOk && p.index > 0;
+  const deviceParallel = p.item.parallel && (p.item.id === "moxa" || p.item.id === "massager");
+
   return (
     <li
       ref={setNodeRef}
@@ -128,7 +127,7 @@ function Row(p: {
     >
       <div
         className={cn(
-          "surface px-3 py-2.5 transition-[box-shadow,background-color] duration-300",
+          "surface px-3 py-2 transition-[box-shadow,background-color] duration-300",
           isDragging && "shadow-glow",
           p.done && "bg-tea-soft",
           p.leaving && "animate-drift",
@@ -139,8 +138,8 @@ function Row(p: {
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
-            aria-label={`拖动排序：${a.name}`}
-            className="-ml-1 flex h-11 w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-muted-foreground active:cursor-grabbing active:bg-muted"
+            aria-label={`拖动排序：${name}`}
+            className="-ml-1 flex h-10 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-muted-foreground active:cursor-grabbing active:bg-muted"
           >
             <svg width="14" height="20" viewBox="0 0 14 20" aria-hidden fill="currentColor">
               {[3, 10, 17].map((y) => (
@@ -154,25 +153,31 @@ function Row(p: {
           <button
             onClick={p.onDone}
             aria-pressed={p.done}
-            aria-label={p.done ? `${a.name}：已完成，点按取消` : `标记 ${a.name} 完成`}
+            aria-label={p.done ? `${name}：已完成，点按取消` : `标记 ${name} 完成`}
             className={cn(
-              "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
+              "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
               p.done ? "border-tea bg-tea text-primary-foreground" : "border-border",
             )}
           >
             {p.done && (
-              <svg width="11" height="11" viewBox="0 0 14 14" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2">
+              <svg width="10" height="10" viewBox="0 0 14 14" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2">
                 <path d="M3 7.5 6 10l5-6" />
               </svg>
             )}
           </button>
           <div className="min-w-0 flex-1">
-            <p className={cn("font-display text-base leading-snug", p.done && "text-muted-foreground line-through decoration-1")}>
-              {a.name}
-            </p>
+            {p.item.custom ? (
+              <input
+                value={p.item.name ?? ""}
+                onChange={(e) => p.onPatch({ name: e.target.value })}
+                aria-label="临时事项名称"
+                className="h-8 w-full rounded-lg bg-muted px-2 font-display text-base"
+              />
+            ) : (
+              <p className={cn("font-display text-base leading-snug", p.done && "text-muted-foreground line-through decoration-1")}>{name}</p>
+            )}
             <p className="text-xs text-muted-foreground">
-              {p.item.minutes} 分钟
-              {p.parallelWith && ` · 与${getActivity(p.parallelWith)?.name ?? ""}同时`}
+              {p.item.custom ? "仅今晚 · " : ""}{p.item.minutes} 分钟
             </p>
           </div>
           <div className="text-right">
@@ -181,61 +186,77 @@ function Row(p: {
           </div>
         </div>
 
-        {(p.wait > 0 || a.options || canParallel) && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 pl-[4.25rem]">
-            {p.wait > 0 && (
-              <span className="rounded-full bg-gold-soft px-3 py-1 text-xs text-gold-foreground">
-                等待开盘 {p.wait} 分钟
-              </span>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-[3.75rem]">
+          {p.wait > 0 && (
+            <span className="rounded-full bg-gold-soft px-3 py-1 text-xs text-gold-foreground">等待开盘 {p.wait} 分钟</span>
+          )}
+          {p.item.custom && (
+            <label className="flex h-8 items-center gap-1 rounded-full bg-muted px-2 text-xs text-muted-foreground">
+              时长
+              <input
+                type="number"
+                min={1}
+                max={240}
+                value={p.item.minutes}
+                onChange={(e) => p.onPatch({ minutes: Math.min(240, Math.max(1, Number(e.target.value) || 1)) })}
+                className="w-12 bg-transparent text-center tabular-nums text-foreground"
+                aria-label={`${name}时长（分钟）`}
+              />
+              分
+            </label>
+          )}
+          {a?.options?.map((m) => (
+            <button
+              key={m}
+              onClick={() => p.onPatch({ minutes: m })}
+              aria-pressed={p.item.minutes === m}
+              className={cn(
+                "h-8 min-w-10 rounded-full px-2.5 text-xs transition-colors",
+                p.item.minutes === m ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {m}′
+            </button>
+          ))}
+          <button
+            onClick={() => p.onPatch({ parallel: !p.item.parallel })}
+            aria-pressed={p.item.parallel}
+            aria-label={`${name}：${p.item.parallel ? "取消并行" : "与当前组并行"}`}
+            className={cn(
+              "h-8 rounded-full px-3 text-xs transition-colors",
+              p.item.parallel ? "bg-tea text-primary-foreground" : "bg-muted text-muted-foreground",
             )}
-            {a.options?.map((m) => (
-              <button
-                key={m}
-                onClick={() => p.onPatch({ minutes: m })}
-                aria-pressed={p.item.minutes === m}
-                className={cn(
-                  "h-9 min-w-11 rounded-full px-3 text-xs transition-colors",
-                  p.item.minutes === m ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
-                )}
-              >
-                {m}′
-              </button>
-            ))}
-            {canParallel && (
-              <button
-                onClick={() => p.onPatch({ parallel: !p.item.parallel })}
-                aria-pressed={p.item.parallel}
-                className={cn(
-                  "h-9 rounded-full px-3 text-xs transition-colors",
-                  p.item.parallel ? "bg-tea text-primary-foreground" : "bg-muted text-muted-foreground",
-                )}
-              >
-                {p.item.parallel ? "并行中" : "与上一项并行"}
-              </button>
-            )}
-          </div>
+          >
+            {p.item.parallel ? "并行中" : "并行"}
+          </button>
+        </div>
+
+        {deviceParallel && (
+          <p className="mt-1.5 pl-[3.75rem] text-[11px] leading-4 text-muted-foreground">
+            保持清醒看护；设备说明允许才并行，不与睡眠并行。
+          </p>
         )}
 
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-2 flex items-center gap-2">
           <button
             onClick={() => p.onMove(-1)}
             disabled={p.index === 0}
-            aria-label={`上移 ${a.name}`}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground disabled:opacity-35"
+            aria-label={`上移 ${name}`}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground disabled:opacity-35"
           >
             ↑
           </button>
           <button
             onClick={() => p.onMove(1)}
             disabled={p.index === p.total - 1}
-            aria-label={`下移 ${a.name}`}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground disabled:opacity-35"
+            aria-label={`下移 ${name}`}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground disabled:opacity-35"
           >
             ↓
           </button>
           <button
             onClick={p.onSkip}
-            className="ml-auto h-11 rounded-full bg-gold-soft px-6 text-sm font-medium text-gold-foreground transition-transform active:scale-95"
+            className="ml-auto h-10 rounded-full bg-gold-soft px-5 text-sm font-medium text-gold-foreground transition-transform active:scale-95"
           >
             今晚不做
           </button>

@@ -5,6 +5,7 @@ export interface Activity {
   minutes: number;
   group: GroupId;
   parallelOk?: boolean;
+  defaultParallel?: boolean;
   fixed?: "ibkr";
   options?: number[];
 }
@@ -23,20 +24,25 @@ export const ACTIVITIES: Activity[] = [
   { id: "shower", name: "洗澡", minutes: 15, group: "prep" },
   { id: "wash", name: "洗漱", minutes: 5, group: "prep" },
   { id: "skincare", name: "基础护肤", minutes: 5, group: "hand" },
-  { id: "guasha", name: "面部刮痧", minutes: 5, group: "hand" },
+  { id: "guasha", name: "刮痧按摩", minutes: 5, group: "hand" },
   { id: "oil", name: "精油按摩", minutes: 10, group: "hand" },
   { id: "beauty", name: "美容仪", minutes: 10, group: "device" },
-  { id: "massager", name: "按摩仪", minutes: 15, group: "device", parallelOk: true },
-  { id: "moxa", name: "艾灸仪", minutes: 30, group: "device", parallelOk: true },
+  { id: "massager", name: "按摩仪", minutes: 15, group: "device", parallelOk: true, defaultParallel: true },
+  { id: "moxa", name: "艾灸仪", minutes: 30, group: "device", parallelOk: true, defaultParallel: true },
   { id: "book", name: "纸书", minutes: 15, group: "quiet", options: [5, 15, 30] },
   { id: "journal", name: "日记", minutes: 5, group: "quiet" },
-
   { id: "music", name: "音乐", minutes: 10, group: "quiet", parallelOk: true },
+  { id: "chant", name: "唱诵八大咒", minutes: 8, group: "quiet" },
+  { id: "affirm", name: "积极暗示", minutes: 5, group: "quiet" },
   { id: "ibkr", name: "IBKR 开盘", minutes: 20, group: "late", fixed: "ibkr", options: [15, 20, 25, 30] },
 ];
 
 export function getActivity(id: string): Activity | undefined {
   return ACTIVITIES.find((a) => a.id === id);
+}
+
+export function planItemName(item: { id: string; name?: string }): string {
+  return item.name || getActivity(item.id)?.name || item.id;
 }
 
 export const MEDITATION_OPTIONS = [5, 10, 20, 30, 45, 60];

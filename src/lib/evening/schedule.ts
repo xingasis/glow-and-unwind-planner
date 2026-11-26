@@ -2,6 +2,9 @@ export interface PlanItem {
   id: string;
   minutes: number;
   parallel: boolean;
+  /** Temporary voice/text items keep their own name and never enter ACTIVITIES. */
+  name?: string;
+  custom?: boolean;
 }
 export interface Slot {
   id: string;
@@ -16,40 +19,46 @@ export interface Schedule {
 }
 
 /**
- * Sequential plan. A parallel item runs alongside the previous sequential item,
- * so a block lasts as long as its longest member. IBKR waits for market open.
- * Meditation (if chosen) always closes the evening.
+ * Sequential plan with overlapping groups. A parallel item starts with the
+ * current group (not with one named activity); the group ends at its longest
+ * member. A parallel first item starts at `now`, so it is never dropped.
+ * IBKR starts no earlier than market open. Meditation remains optional and last.
  */
 export function buildSchedule(
   items: PlanItem[],
   now: Date,
   meditationMin: number | null,
   ibkrOpen: Date | null,
-  canParallel: (id: string) => boolean,
 ): Schedule {
   let cursor = now.getTime();
   let block: { start: number; end: number; id: string } | null = null;
   const slots: Record<string, Slot> = {};
+
   for (const it of items) {
-    const dur = it.minutes * 60000;
-    if (it.parallel && canParallel(it.id) && block) {
-      const fin = block.start + dur;
-      block.end = Math.max(block.end, fin);
-      cursor = block.end;
-      slots[it.id] = { id: it.id, finish: new Date(fin), waitMin: 0, parallelWith: block.id };
-      continue;
-    }
-    let start = cursor;
+    const minutes = Number.isFinite(it.minutes) ? Math.max(0, it.minutes) : 0;
+    const dur = minutes * 60000;
+    const group: { start: number; end: number; id: string } | null = block;
+    const joining: boolean = it.parallel && group !== null;
+    let start: number = joining && group ? group.start : cursor;
     let wait = 0;
-    if (it.id === "ibkr" && ibkrOpen && ibkrOpen.getTime() > cursor) {
+
+    if (it.id === "ibkr" && ibkrOpen && ibkrOpen.getTime() > start) {
       start = ibkrOpen.getTime();
-      wait = Math.round((start - cursor) / 60000);
+      wait = Math.max(0, Math.round((start - (joining && group ? group.start : cursor)) / 60000));
     }
+
     const fin = start + dur;
-    block = { start, end: fin, id: it.id };
-    cursor = fin;
-    slots[it.id] = { id: it.id, finish: new Date(fin), waitMin: wait, parallelWith: null };
+    if (joining && group) {
+      slots[it.id] = { id: it.id, finish: new Date(fin), waitMin: wait, parallelWith: group.id };
+      group.end = Math.max(group.end, fin);
+      cursor = group.end;
+    } else {
+      block = { start, end: fin, id: it.id };
+      cursor = fin;
+      slots[it.id] = { id: it.id, finish: new Date(fin), waitMin: wait, parallelWith: null };
+    }
   }
+
   const medFin = meditationMin ? cursor + meditationMin * 60000 : null;
   return {
     slots,

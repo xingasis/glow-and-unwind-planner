@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { ACTIVITIES, CONTEXTS, GROUPS, MEDITATION_OPTIONS, getActivity } from "@/lib/evening/data";
-import { getHints } from "@/lib/evening/hints";
+import { ACTIVITIES, CONTEXTS, GROUPS, MEDITATION_OPTIONS, getActivity, planItemName } from "@/lib/evening/data";
+import type { ParsedJournal } from "@/lib/evening/journal";
 import { hhmm, usMarketOpen } from "@/lib/evening/market";
 import { buildSchedule, type PlanItem } from "@/lib/evening/schedule";
 import { STORAGE_KEY, defaults, loadSaved, persist, type Saved } from "@/lib/evening/storage";
 import { cn } from "@/lib/utils";
+import { Affirmations } from "./Affirmations";
+import { FlowerGarden } from "./FlowerGarden";
 import { PlanList } from "./PlanList";
 import { suggestDrops } from "@/lib/evening/trim";
 import { ReadingCards } from "./ReadingCards";
 import { SoundBar } from "./SoundBar";
+import { VoiceJournal } from "./VoiceJournal";
 
 export const BRAND = "一夕自在";
-const LIFEOS_URL = "https://chatgpt.com/space/page_5b2a5dc045308191ab887c5fe5cdb82a";
 
 export function EveningApp() {
   const [s, setS] = useState<Saved>(() => defaults(new Date(0)));
@@ -54,7 +56,6 @@ export function EveningApp() {
             now,
             s.meditationOn ? s.meditation : null,
             market && !market.weekend ? market.open : null,
-            (id) => !!getActivity(id)?.parallelOk,
           )
         : null,
     [now, s.plan, s.meditationOn, s.meditation, market],
@@ -70,14 +71,6 @@ export function EveningApp() {
   }, [now, schedule, s.bedtime]);
 
   const planIds = s.plan.map((p) => p.id);
-  const hints = getHints({
-    context: s.context,
-    hour: now?.getHours() ?? 21,
-    budget,
-    plan: planIds,
-    ibkrWait: schedule?.slots["ibkr"]?.waitMin ?? 0,
-    mode: s.mode,
-  });
 
   const setMode = (m: "calm" | "light") => {
     if (m === s.mode) return;
@@ -102,13 +95,58 @@ export function EveningApp() {
   };
   const addActivity = (id: string) => {
     const a = getActivity(id);
-    if (!a || planIds.includes(id)) return;
-    setS((prev) => ({
-      ...prev,
-      plan: [...prev.plan, { id, minutes: a.minutes, parallel: false }],
-      skipped: prev.skipped.filter((x) => x !== id),
-    }));
+    if (!a) return;
+    setS((prev) => {
+      if (prev.plan.some((p) => p.id === id)) return prev;
+      return {
+        ...prev,
+        plan: [...prev.plan, { id, minutes: a.minutes, parallel: !!a.defaultParallel }],
+        skipped: prev.skipped.filter((x) => x !== id),
+      };
+    });
   };
+  const addFlowerCandidates = (texts: string[]) => {
+    if (!texts.length) return;
+    setS((prev) => {
+      const existing = new Set(prev.flowers.map((f) => f.text));
+      const fresh = texts.filter((text) => !existing.has(text)).map((text) => ({ id: crypto.randomUUID(), text, lit: false }));
+      return fresh.length ? { ...prev, flowers: [...prev.flowers, ...fresh] } : prev;
+    });
+  };
+  const applyVoice = (parsed: ParsedJournal) => {
+    setS((prev) => {
+      let plan = [...prev.plan];
+      let done = [...prev.done];
+      let meditation = prev.meditation;
+      let meditationOn = prev.meditationOn;
+      for (const activity of parsed.activities) {
+        if (activity.status !== "want") {
+          if (activity.status === "done" && activity.id && plan.some((p) => p.id === activity.id) && !done.includes(activity.id)) done.push(activity.id);
+          continue;
+        }
+        if (activity.id === "meditation") {
+          meditation = activity.minutes;
+          meditationOn = true;
+          continue;
+        }
+        if (activity.custom) {
+          if (plan.some((p) => p.custom && p.name === activity.name)) continue;
+          plan.push({ id: `custom-${crypto.randomUUID()}`, name: activity.name, minutes: activity.minutes, parallel: false, custom: true });
+          continue;
+        }
+        if (!activity.id) continue;
+        const existing = plan.find((p) => p.id === activity.id);
+        if (existing) {
+          if (activity.explicitMinutes) plan = plan.map((p) => p.id === activity.id ? { ...p, minutes: activity.minutes } : p);
+          continue;
+        }
+        const permanent = getActivity(activity.id);
+        plan.push({ id: activity.id, minutes: activity.minutes, parallel: !!permanent?.defaultParallel });
+      }
+      return { ...prev, plan, done, meditation, meditationOn, skipped: prev.skipped.filter((id) => !plan.some((p) => p.id === id)) };
+    });
+  };
+  const toggleEnvironment = (id: string) => up({ environment: s.environment.includes(id) ? s.environment.filter((x) => x !== id) : [...s.environment, id] });
   const skip = (id: string) => {
     const index = s.plan.findIndex((p) => p.id === id);
     const item = s.plan[index];
@@ -290,22 +328,16 @@ export function EveningApp() {
         </section>
 
 
-        {/* Hints */}
-        <section aria-label="小提示" className="flex flex-col gap-3">
-          {hints.map((h) => (
-            <div key={h.id} className="surface animate-rise flex items-center gap-3 px-4 py-3">
-              <div className="flex-1">
-                <p className="text-sm font-medium">{h.title}</p>
-                <p className="text-xs text-muted-foreground">{h.body}</p>
-              </div>
-              {h.add && (
-                <button onClick={() => addActivity(h.add as string)} className="h-10 shrink-0 rounded-full bg-tea-soft px-4 text-sm">
-                  加入
-                </button>
-              )}
-            </div>
-          ))}
-          <label className="surface flex flex-col gap-2 px-4 py-3">
+        {/* Voice diary */}
+        <section id="diary" aria-labelledby="diary-title" className="flex scroll-mt-6 flex-col gap-3 pt-2">
+          <div className="px-1">
+            <h2 id="diary-title" className="font-display text-xl">语音日记</h2>
+            <p className="text-xs text-muted-foreground">一次说完，提取日记、小红花候选和今晚活动</p>
+          </div>
+          <VoiceJournal diaries={s.diaries} onDiaries={(diaries) => up({ diaries })} onApply={applyVoice} onCandidates={addFlowerCandidates} />
+        </section>
+
+        <label className="surface flex flex-col gap-2 px-4 py-3">
             <span className="text-sm font-medium">工作停机 · 明天第一步</span>
             <span className="text-xs text-muted-foreground">合上电脑前，替 AI 工作留一句话，明早直接接着走。</span>
             <input
@@ -314,12 +346,21 @@ export function EveningApp() {
               placeholder="例如：打开草稿，改完第三段"
               className="h-11 rounded-xl border border-input bg-background px-3 text-sm placeholder:text-muted-foreground/70"
             />
-          </label>
-        </section>
+        </label>
 
         {/* Library */}
         <section id="library" aria-labelledby="lib-title" className="flex scroll-mt-6 flex-col gap-4 pt-4">
           <h2 id="lib-title" className="px-1 font-display text-xl">活动库</h2>
+          {s.context === "washed" && (
+            <div className="rounded-2xl bg-tea-soft/60 px-3 py-2">
+              <div className="flex items-center gap-2 overflow-x-auto">
+                <span className="shrink-0 text-xs font-medium">营造温馨氛围</span>
+                <BoostButton label="小灯" on={s.environment.includes("lamp")} onClick={() => toggleEnvironment("lamp")} />
+                <BoostButton label="香薰" on={s.environment.includes("aroma")} onClick={() => toggleEnvironment("aroma")} />
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">环境微动作，不单独计时；明火离开或睡前熄灭。</p>
+            </div>
+          )}
           {GROUPS.map((g) => {
             const acts = ACTIVITIES.filter((a) => a.group === g.id);
             return (
@@ -371,10 +412,27 @@ export function EveningApp() {
                     );
                   })}
                 </div>
+                {g.id === "hand" && (
+                  <div className="mt-3 rounded-2xl bg-gold-soft/55 px-3 py-2">
+                    <div className="flex items-center gap-2 overflow-x-auto">
+                      <span className="shrink-0 text-xs font-medium">暖暖身体，宠爱自己</span>
+                      <BoostButton label="艾灸仪" on={planIds.includes("moxa")} onClick={() => addActivity("moxa")} />
+                      <BoostButton label="按摩仪" on={planIds.includes("massager")} onClick={() => addActivity("massager")} />
+                      <BoostButton label="刮痧按摩" on={planIds.includes("guasha")} onClick={() => addActivity("guasha")} />
+                    </div>
+                  </div>
+                )}
+                {g.id === "quiet" && (planIds.includes("book") || planIds.includes("journal")) && (
+                  <div className="mt-3 flex items-center gap-2 overflow-x-auto rounded-2xl bg-tea-soft/50 px-3 py-2">
+                    <span className="shrink-0 text-xs">阅读写日记时，也可以有声音</span>
+                    <BoostButton label="音乐" on={planIds.includes("music")} onClick={() => addActivity("music")} />
+                  </div>
+                )}
                 {g.id === "late" && market && (
                   <p className="mt-3 text-xs leading-5 text-muted-foreground">
                     美股今晚 {hhmm(market.open)} 开盘（{market.dst ? "夏令时" : "冬令时"}）
                     {market.weekend ? " · 今日周末休市" : ""} · 节假日未验证
+                    {planIds.includes("ibkr") ? " · 可与阅读、写日记、护肤或清醒冥想并行" : ""}
                   </p>
                 )}
                 {g.id === "device" && bothFace && (
@@ -436,7 +494,7 @@ export function EveningApp() {
                       onClick={() => skip(id)}
                       className="h-10 rounded-full bg-gold-soft px-4 text-sm text-gold-foreground"
                     >
-                      今晚不做 · {getActivity(id)?.name} {it?.minutes}′
+                      今晚不做 · {it ? planItemName(it) : id} {it?.minutes}′
                     </button>
                   );
                 })}
@@ -445,6 +503,10 @@ export function EveningApp() {
             </div>
           )}
 
+          <p className="px-1 text-[11px] leading-5 text-muted-foreground">
+            「并行」与当前这一组同时开始，不绑定某一项，按实际重叠计时。艾灸和按摩需保持清醒看护，设备允许才并行，不与睡眠并行。
+            {s.plan.some((p) => p.custom) ? " 临时事项只在今晚，可改名、时长、顺序和并行，不进入永久库。" : ""}
+          </p>
           <PlanList
             items={s.plan}
             schedule={schedule}
@@ -460,19 +522,49 @@ export function EveningApp() {
             <div className="rounded-2xl bg-gold-soft/60 px-4 py-3">
               <p className="text-sm text-gold-foreground">今晚留白了 {s.skipped.length} 件，多出来的时间属于你。</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                {s.skipped.map((id) => (
-                  <button
-                    key={id}
-                    onClick={() => addActivity(id)}
-                    className="h-9 rounded-full bg-card px-3 text-xs text-muted-foreground"
-                    aria-label={`把 ${getActivity(id)?.name ?? id} 加回今晚`}
-                  >
-                    {getActivity(id)?.name} · 加回
-                  </button>
-                ))}
+                {s.skipped.map((id) => {
+                  const activity = getActivity(id);
+                  return activity ? (
+                    <button
+                      key={id}
+                      onClick={() => addActivity(id)}
+                      className="h-9 rounded-full bg-card px-3 text-xs text-muted-foreground"
+                      aria-label={`把 ${activity.name} 加回今晚`}
+                    >
+                      {activity.name} · 加回
+                    </button>
+                  ) : (
+                    <span key={id} className="rounded-full bg-card px-3 py-2 text-xs text-muted-foreground">临时事项已留白</span>
+                  );
+                })}
               </div>
             </div>
           )}
+        </section>
+
+        {/* Flowers */}
+        <section aria-labelledby="flowers-title" className="flex flex-col gap-3 pt-4">
+          <div className="px-1">
+            <h2 id="flowers-title" className="font-display text-xl">今天的小红花</h2>
+            <p className="text-xs text-muted-foreground">候选不会自动绽放，值得肯定什么由你决定</p>
+          </div>
+          <FlowerGarden flowers={s.flowers} onChange={(flowers) => up({ flowers })} />
+        </section>
+
+        {/* Affirmations */}
+        <section aria-labelledby="affirm-title" className="flex flex-col gap-3 pt-4">
+          <div className="px-1">
+            <h2 id="affirm-title" className="font-display text-xl">积极暗示</h2>
+            <p className="text-xs text-muted-foreground">选几句，慢慢读给自己听</p>
+          </div>
+          <Affirmations
+            items={s.affirmations}
+            selected={s.affirmationPick}
+            planned={planIds.includes("affirm")}
+            onChange={(affirmations) => up({ affirmations })}
+            onSelected={(affirmationPick) => up({ affirmationPick })}
+            onAddActivity={() => toggleActivity("affirm")}
+          />
         </section>
 
         {/* Reading */}
@@ -512,10 +604,22 @@ export function EveningApp() {
             </div>
           </div>
           <div className="px-1 text-xs leading-6 text-muted-foreground">
-            <p>本地隐私模式：所有内容只保存在这台设备的浏览器里，不会发送给任何人。无需登录，暂不支持跨设备同步。</p>
-            <a href={LIFEOS_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block underline underline-offset-4">
-              返回 LifeOS 对话（旧 Space Page）↗
-            </a>
+            <p>本地隐私模式：计划、日记和花朵只保存在这台设备的浏览器里。浏览器语音转写的例外见语音日记说明。无需登录，暂不支持跨设备同步。</p>
+            <label className="mt-3 flex flex-col gap-1.5">
+              你的 LifeOS 对话链接（可选，仅存本机）
+              <input
+                type="url"
+                value={s.lifeosUrl}
+                onChange={(e) => up({ lifeosUrl: e.target.value })}
+                placeholder="粘贴 https:// 链接"
+                className="h-11 rounded-xl border border-input bg-card px-3 text-sm"
+              />
+            </label>
+            {/^https:\/\//.test(s.lifeosUrl) && (
+              <a href={s.lifeosUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block underline underline-offset-4">
+                打开我保存的 LifeOS 对话 ↗
+              </a>
+            )}
           </div>
         </section>
       </main>
@@ -524,7 +628,7 @@ export function EveningApp() {
       {(undo || toast) && (
         <div className="fixed inset-x-0 bottom-24 z-30 flex justify-center px-5" aria-live="polite">
           <div className="surface flex items-center gap-3 px-5 py-2.5 shadow-glow">
-            <span className="text-sm">{undo ? `已留白：${getActivity(undo.item.id)?.name}` : toast}</span>
+            <span className="text-sm">{undo ? `已留白：${planItemName(undo.item)}` : toast}</span>
             {undo && (
               <button onClick={doUndo} className="h-9 rounded-full bg-foreground px-4 text-sm text-background">
                 撤销
@@ -549,5 +653,20 @@ export function EveningApp() {
         </div>
       </nav>
     </div>
+  );
+}
+
+function BoostButton({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={on}
+      className={cn(
+        "h-9 shrink-0 rounded-full px-3 text-xs transition-colors",
+        on ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
+      )}
+    >
+      {on ? "✓ " : "＋"}{label}
+    </button>
   );
 }

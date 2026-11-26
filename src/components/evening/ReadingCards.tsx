@@ -92,7 +92,7 @@ export function ReadingCards() {
         );
       })}
       <p className="px-1 text-xs leading-6 text-muted-foreground">
-        这些是内置示例，未连接你的私人书库。朗读使用手机自带的中文语音。
+        这些是内置示例，未连接你的私人书库；出处章节未经原书逐本核对，仅作编辑线索。朗读使用手机自带的中文语音。
       </p>
     </div>
   );

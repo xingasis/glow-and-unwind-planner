@@ -1,4 +1,5 @@
 import type { ContextId } from "./data";
+import { DEFAULT_AFFIRMATIONS, type Affirmation, type DiaryEntry, type Flower } from "./journal";
 import type { PlanItem } from "./schedule";
 import { isSoundKind, type SoundKind } from "./sound";
 
@@ -27,6 +28,12 @@ export interface Saved {
   bedtime: string;
   firstStep: string;
   history: HistoryEntry[];
+  environment: string[];
+  diaries: DiaryEntry[];
+  flowers: Flower[];
+  affirmations: Affirmation[];
+  affirmationPick: string[];
+  lifeosUrl: string;
 }
 
 export const STORAGE_KEY = "lifeos-evening:v1";
@@ -61,6 +68,12 @@ export function defaults(now: Date): Saved {
     bedtime: "23:30",
     firstStep: "",
     history: [],
+    environment: [],
+    diaries: [],
+    flowers: [],
+    affirmations: DEFAULT_AFFIRMATIONS.map((a) => ({ ...a })),
+    affirmationPick: DEFAULT_AFFIRMATIONS.slice(0, 5).map((a) => a.id),
+    lifeosUrl: "",
   };
 }
 
@@ -74,6 +87,10 @@ export function loadSaved(now: Date): Saved {
     const s: Saved = { ...base, ...parsed, v: 1 };
     if (!isSoundKind(s.sound)) s.sound = "nature";
     if (typeof s.soundVariant !== "number") s.soundVariant = 0;
+    for (const key of ["environment", "diaries", "flowers", "affirmations", "affirmationPick"] as const) {
+      if (!Array.isArray(s[key])) Object.assign(s, { [key]: base[key] });
+    }
+    if (typeof s.lifeosUrl !== "string") s.lifeosUrl = "";
     if (s.date !== base.date) {
       const entry: HistoryEntry = {
         date: s.date,
