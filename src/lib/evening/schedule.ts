@@ -20,8 +20,7 @@ export interface Schedule {
 
 /**
  * Sequential plan with overlapping groups. A parallel item starts with the
- * current group (not with one named activity); the group ends at its longest
- * member. A parallel first item starts at `now`, so it is never dropped.
+ * current group and never extends the evening; done items take no time.
  * IBKR starts no earlier than market open. Meditation remains optional and last.
  */
 export function buildSchedule(
@@ -29,12 +28,18 @@ export function buildSchedule(
   now: Date,
   meditationMin: number | null,
   ibkrOpen: Date | null,
+  done: string[] = [],
 ): Schedule {
   let cursor = now.getTime();
   let block: { start: number; end: number; id: string } | null = null;
   const slots: Record<string, Slot> = {};
 
   for (const it of items) {
+    if (done.includes(it.id)) {
+      // Already done: takes no more time tonight.
+      slots[it.id] = { id: it.id, finish: new Date(cursor), waitMin: 0, parallelWith: null };
+      continue;
+    }
     const minutes = Number.isFinite(it.minutes) ? Math.max(0, it.minutes) : 0;
     const dur = minutes * 60000;
     const group: { start: number; end: number; id: string } | null = block;
@@ -50,8 +55,10 @@ export function buildSchedule(
     const fin = start + dur;
     if (joining && group) {
       slots[it.id] = { id: it.id, finish: new Date(fin), waitMin: wait, parallelWith: group.id };
-      group.end = Math.max(group.end, fin);
-      cursor = group.end;
+      // Parallel items overlap the current group and never add time.
+    } else if (it.parallel) {
+      // A parallel item with no group yet runs alongside whatever comes next.
+      slots[it.id] = { id: it.id, finish: new Date(fin), waitMin: wait, parallelWith: null };
     } else {
       block = { start, end: fin, id: it.id };
       cursor = fin;

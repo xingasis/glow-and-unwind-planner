@@ -30,21 +30,26 @@ describe("overlap-aware schedule", () => {
     expect(s.end.getTime() - start.getTime()).toBe(75 * 60000);
   });
 
-  it("counts excess time when a parallel member is the longest", () => {
+  it("parallel items never add time, even when longer", () => {
     const s = buildSchedule([item("book", 10), item("moxa", 30, true), item("massager", 45, true)], start, null, null);
-    expect(s.end.getTime() - start.getTime()).toBe(45 * 60000);
+    expect(s.end.getTime() - start.getTime()).toBe(10 * 60000);
   });
 
-  it("does not lose a parallel item that has no preceding main activity", () => {
+  it("a leading parallel item adds no time", () => {
     const s = buildSchedule([item("moxa", 30, true), item("wash", 5)], start, null, null);
-    expect(s.end.getTime() - start.getTime()).toBe(35 * 60000);
+    expect(s.end.getTime() - start.getTime()).toBe(5 * 60000);
+  });
+
+  it("done items no longer add time", () => {
+    const s = buildSchedule([item("shower", 15), item("wash", 5)], start, null, null, ["shower"]);
+    expect(s.end.getTime() - start.getTime()).toBe(5 * 60000);
   });
 
   it("recomputes immediately after reorder and duration changes", () => {
     const original = [item("book", 30), item("moxa", 30, true), item("massager", 15, true)];
     const changed = [item("massager", 45, true), item("book", 5), item("moxa", 30, true)];
     expect(buildSchedule(original, start, null, null).end.getTime() - start.getTime()).toBe(30 * 60000);
-    expect(buildSchedule(changed, start, null, null).end.getTime() - start.getTime()).toBe(75 * 60000);
+    expect(buildSchedule(changed, start, null, null).end.getTime() - start.getTime()).toBe(5 * 60000);
   });
 
   it("IBKR waits for market open and shows the wait", () => {

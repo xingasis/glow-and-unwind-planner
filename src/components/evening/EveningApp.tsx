@@ -56,9 +56,10 @@ export function EveningApp() {
             now,
             s.meditationOn ? s.meditation : null,
             market && !market.weekend ? market.open : null,
+            s.done,
           )
         : null,
-    [now, s.plan, s.meditationOn, s.meditation, market],
+    [now, s.plan, s.done, s.meditationOn, s.meditation, market],
   );
 
   const budget = useMemo(() => {
@@ -158,6 +159,10 @@ export function EveningApp() {
       skipped: [...prev.skipped.filter((x) => x !== id), id],
       done: prev.done.filter((x) => x !== id),
     }));
+  };
+  const skipFromLibrary = (id: string) => {
+    if (s.plan.some((p) => p.id === id)) return skip(id);
+    setS((prev) => ({ ...prev, skipped: [...prev.skipped.filter((x) => x !== id), id] }));
   };
   const doUndo = () => {
     if (!undo) return;
@@ -407,6 +412,18 @@ export function EveningApp() {
                             </button>
                           ))}
                         </div>
+                      )}
+                      {a.id === "ibkr" && (
+                        <button
+                          onClick={() => skipFromLibrary(a.id)}
+                          aria-pressed={s.skipped.includes(a.id)}
+                          className={cn(
+                            "h-9 rounded-full text-xs transition-colors",
+                            s.skipped.includes(a.id) ? "bg-gold text-gold-foreground" : "bg-gold-soft text-gold-foreground",
+                          )}
+                        >
+                          {s.skipped.includes(a.id) ? "今晚已留白" : "今晚不做"}
+                        </button>
                       )}
                       </div>
                     );
