@@ -1,3 +1,4 @@
+import { tr } from "@/lib/evening/i18n";
 import { useEffect, useState } from "react";
 
 import type { Affirmation } from "@/lib/evening/journal";
@@ -43,7 +44,9 @@ export function Affirmations({ items, selected, planned, onChange, onSelected, o
     window.speechSynthesis.cancel();
     chosen.forEach((item, index) => {
       const utterance = new SpeechSynthesisUtterance(item.text);
-      utterance.lang = item.text === "Relax but alert" ? "en-US" : "zh-CN";
+      const en = document.documentElement.lang === "en";
+      if (en) utterance.text = tr(item.text);
+      utterance.lang = en || item.text === "Relax but alert" ? "en-US" : "zh-CN";
       utterance.rate = 0.82;
       if (index === chosen.length - 1) {
         utterance.onend = () => setSpeaking(false);

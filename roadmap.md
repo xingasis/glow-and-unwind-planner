@@ -16,3 +16,8 @@
 - [ ] Notion 未授权状态、复制/导出；真实授权与去重等待用户授权配置
 - [ ] 私人 Space 链接改为用户本地配置
 - [ ] 手机尺寸真实交互回归、数据保留检查；不公开发布
+
+## From handoff v2.5 + prompt v1.0 (waits on Notion authorization / LifeOS Project)
+- [ ] Journal processing: phase 1 is a manual one-line trigger in LifeOS Project; automation later.
+- [ ] Multi-AI responses (independent view / LifeOS view) saved separately in Notion, linked to the same diary, shown together in the app.
+- [ ] Recordings: keep full original audio locally with playback + export first; if Notion upload fails or is too big, keep locally, warn, still sync text.

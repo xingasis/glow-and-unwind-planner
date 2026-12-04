@@ -13,12 +13,21 @@ import { suggestDrops } from "@/lib/evening/trim";
 import { ReadingCards } from "./ReadingCards";
 import { SoundBar } from "./SoundBar";
 import { VoiceJournal } from "./VoiceJournal";
+import { LangLayer } from "./LangLayer";
+import { LANG_KEY, loadLang, type Lang } from "@/lib/evening/i18n";
 
 export const BRAND = "一夕自在";
 
 export function EveningApp() {
   const [s, setS] = useState<Saved>(() => defaults(new Date(0)));
   const [loaded, setLoaded] = useState(false);
+  const [lang, setLang] = useState<Lang>("zh");
+  useEffect(() => setLang(loadLang()), []);
+  const switchLang = () => {
+    const next: Lang = lang === "en" ? "zh" : "en";
+    setLang(next);
+    try { localStorage.setItem(LANG_KEY, next); } catch { /* ignore */ }
+  };
   const [now, setNow] = useState<Date | null>(null);
   const [undo, setUndo] = useState<{ item: PlanItem; index: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -209,6 +218,7 @@ export function EveningApp() {
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden">
+      <LangLayer lang={lang} />
       <div aria-hidden className="pointer-events-none fixed -right-24 -top-24 h-72 w-72 rounded-full bg-gold-soft opacity-70 blur-3xl" />
       <div aria-hidden className="pointer-events-none fixed -left-32 top-1/3 h-80 w-80 rounded-full bg-tea-soft opacity-70 blur-3xl" />
 
@@ -217,13 +227,24 @@ export function EveningApp() {
         <header id="tonight" className="flex items-end justify-between pt-2">
           <div>
             <p className="text-xs tracking-[0.3em] text-muted-foreground">
-              {now ? now.toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" }) : "\u00a0"}
+              {now ? now.toLocaleDateString(lang === "en" ? "en-US" : "zh-CN", { month: "long", day: "numeric", weekday: "long" }) : "\u00a0"}
             </p>
             <h1 className="mt-1 font-display text-[2rem] leading-tight tracking-wide">{BRAND}</h1>
           </div>
-          <p className="font-display text-3xl tabular-nums text-gold-foreground" aria-label="当前时间">
-            {now ? hhmm(now) : "--:--"}
-          </p>
+          <div className="flex flex-col items-end gap-1">
+            <button
+              type="button"
+              onClick={switchLang}
+              data-no-i18n
+              aria-label={lang === "en" ? "切换到中文" : "Switch to English"}
+              className="h-9 rounded-full border border-border bg-card/80 px-3 text-xs font-medium tracking-wider text-foreground"
+            >
+              {lang === "en" ? "中文" : "EN"}
+            </button>
+            <p className="font-display text-3xl tabular-nums text-gold-foreground" aria-label="当前时间">
+              {now ? hhmm(now) : "--:--"}
+            </p>
+          </div>
         </header>
 
         <SoundBar

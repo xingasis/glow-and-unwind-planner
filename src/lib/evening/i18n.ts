@@ -3,7 +3,7 @@ export type Lang = "zh" | "en";
 export const LANG_KEY = "lifeos-evening:lang";
 
 const EXACT: Record<string, string> = {
-  "一夕自在": "Yixi Zizai",
+  "一夕自在": "Grow at ease",
   "主导航": "Main navigation",
   "今晚": "Tonight", "今晚不做": "Not tonight", "今晚从容": "Unhurried", "轻量一点": "Keep it light",
   "今晚已留白": "Left open tonight", "今晚留白了": "Left open tonight", "今晚想冥想": "Meditate tonight",
@@ -25,7 +25,7 @@ const EXACT: Record<string, string> = {
   "此刻在哪": "Where are you now", "此刻情境": "Right now",
   "活动库": "Activity library", "活动": "Activities", "阅读": "Reading", "阅读灵感": "Reading ideas", "记录": "Records",
   "声景": "Soundscape", "声景音量": "Soundscape volume", "选择声景": "Choose soundscape", "音量": "Volume",
-  "换一款": "Another one", "播放": "Play", "停止": "Stop", "正在播放": "Playing", "已静音": "Muted",
+  "换一款": "Another one", "· 第": "·", "款": "", "播放": "Play", "停止": "Stop", "正在播放": "Playing", "已静音": "Muted",
   "轻触任意处开启声音": "Tap anywhere to start sound", "阅读写日记时，也可以有声音": "Sound can play while you read or journal",
   "海浪": "Waves", "溪流": "Stream", "雨声": "Rain", "白噪声": "White noise", "疗愈": "Healing",
   "夜潮": "Night tide", "深海": "Deep sea", "远海": "Far sea", "浅滩": "Shallows", "礁石": "Reef",
@@ -133,7 +133,8 @@ const EXACT: Record<string, string> = {
   "认真照顾自己的身体": "Took good care of my body",
 };
 
-const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+type M = [string, string, string, string];
+const PATTERNS: [RegExp, (m: M) => string][] = [
   [/^想做就做。预计 (.+) 完成$/, (m) => `Only if you want. Done by ${m[1]}`],
   [/^ · (\d\d:\d\d) 完成$/, (m) => ` · done ${m[1]}`],
   [/^ · 余 (-?\d+) 分$/, (m) => ` · ${m[1]} min left`],
@@ -159,7 +160,9 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^把 (.+) 加回今晚$/, (m) => `Add ${tr(m[1])} back tonight`],
   [/^朗读：(.+)$/, (m) => `Read aloud: ${tr(m[1])}`],
   [/^录音 (\d+)$/, (m) => `Recording ${m[1]}`],
-  [/^(取消点亮|点亮小红花|删除小红花|删除|取消|选择|分类)：(.+)$/, (m) => `${({ 取消点亮: "Unlight", 点亮小红花: "Light flower", 删除小红花: "Delete flower", 删除: "Delete", 取消: "Deselect", 选择: "Select", 分类: "Category" } as Record<string, string>)[m[1]]}: ${tr(m[2])}`],
+  [/^(取消点亮|点亮小红花|删除小红花|删除|取消|选择|分类)：(.+)$/, (m) => `${({ 取消点亮: "Unlight", 点亮小红花: "Light flower", 删除小红花: "Delete flower", 删除: "Delete", 取消: "Deselect", 选择: "Select", 分类: "Category" } as Record<string, string>)[m[1]] ?? m[1]}: ${tr(m[2])}`],
+  [/^(.+) · 第 (\d+)\/(\d+) 款$/, (m) => `${tr(m[1])} · ${m[2]} of ${m[3]}`],
+  [/^第 (\d+)\/(\d+) 款$/, (m) => `${m[1]} of ${m[2]}`],
   [/^(\d+) 分钟$/, (m) => `${m[1]} min`],
   [/^(\d+) 分钟 ·$/, (m) => `${m[1]} min ·`],
   [/^今晚不做 ·$/, () => "Not tonight ·"],
@@ -167,7 +170,8 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
 
 const HAN = /\p{Script=Han}/u;
 
-export function tr(text: string): string {
+export function tr(input?: string): string {
+  const text = input ?? "";
   if (!HAN.test(text)) return text;
   const lead = text.match(/^\s*/)![0];
   const trail = text.match(/\s*$/)![0];
@@ -176,7 +180,10 @@ export function tr(text: string): string {
   if (hit !== undefined) return lead + hit + trail;
   for (const [re, fn] of PATTERNS) {
     const m = text.match(re) ?? core.match(re);
-    if (m) return m.input === text ? fn(m) : lead + fn(m) + trail;
+    if (m) {
+      const g: M = [m[0] ?? "", m[1] ?? "", m[2] ?? "", m[3] ?? ""];
+      return m.input === text ? fn(g) : lead + fn(g) + trail;
+    }
   }
   // Fallback: replace known phrases inside the string, longest first.
   let out = core;

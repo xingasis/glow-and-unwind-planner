@@ -62,7 +62,7 @@ export function LangLayer({ lang }: { lang: Lang }) {
         const o = origText.get(t);
         if (o !== undefined && shown.get(t) === t.nodeValue) t.nodeValue = o;
       }
-      origAttr.forEach((rec, el) => { for (const a in rec) if (el.getAttribute(a) === tr(rec[a])) el.setAttribute(a, rec[a]); });
+      origAttr.forEach((rec, el) => { for (const a in rec) if (el.getAttribute(a) === tr(rec[a])) el.setAttribute(a, rec[a] ?? ""); });
     };
   }, [lang]);
   return null;

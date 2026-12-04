@@ -35,3 +35,4 @@ use the editor.
 - US market open is derived via Intl `America/New_York`; holidays are not verified and the UI must say so.
 - Soundscapes are WebAudio-synthesised (no audio files, no melodies) to stay light and copyright-free.
 - PWA is manifest-only for now; add an app-shell service worker only via the guarded vite-plugin-pwa approach.
+- i18n: Chinese is the source language; English is applied by `LangLayer` translating rendered text via `src/lib/evening/i18n.ts` (dictionary + patterns). Add an English entry there for every new Chinese UI string — keeps components untouched and Chinese copy authoritative.

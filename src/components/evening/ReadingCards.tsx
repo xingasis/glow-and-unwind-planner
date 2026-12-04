@@ -1,3 +1,4 @@
+import { tr } from "@/lib/evening/i18n";
 import { useEffect, useState } from "react";
 
 import { READING } from "@/lib/evening/reading";
@@ -28,11 +29,12 @@ export function ReadingCards() {
       setSpeaking(null);
       return;
     }
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "zh-CN";
+    const en = document.documentElement.lang === "en";
+    const u = new SpeechSynthesisUtterance(en ? tr(text) : text);
+    u.lang = en ? "en-US" : "zh-CN";
     u.rate = 0.85;
     u.pitch = 1;
-    const zh = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("zh"));
+    const zh = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(en ? "en" : "zh"));
     if (zh) u.voice = zh;
     u.onend = () => setSpeaking((x) => (x === i ? null : x));
     u.onerror = () => setSpeaking((x) => (x === i ? null : x));
