@@ -21,3 +21,4 @@
 - [ ] Journal processing: phase 1 is a manual one-line trigger in LifeOS Project; automation later.
 - [ ] Multi-AI responses (independent view / LifeOS view) saved separately in Notion, linked to the same diary, shown together in the app.
 - [ ] Recordings: keep full original audio locally with playback + export first; if Notion upload fails or is too big, keep locally, warn, still sync text.
+- [ ] Daily book reading: upload a book (or read from Notion) and get one chapter / ~10 pages per day — waiting on user's answers (file format, push style, daily amount). Book stays on device; Notion source needs authorization + relay.
