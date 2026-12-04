@@ -130,7 +130,7 @@ export function VoiceJournal({ diaries, onDiaries, onApply, onCandidates }: Prop
       recognition.current = rec;
       rec.continuous = true;
       rec.interimResults = true;
-      rec.lang = "zh-CN";
+      rec.lang = document.documentElement.lang === "en" ? "en-US" : "zh-CN";
       rec.onresult = (event) => {
         let finalText = "";
         let interim = "";

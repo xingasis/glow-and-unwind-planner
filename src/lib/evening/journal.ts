@@ -50,53 +50,55 @@ export const DEFAULT_AFFIRMATIONS: Affirmation[] = [
 ];
 
 const ALIASES: Record<string, string[]> = {
-  book: ["纸书", "阅读", "看书", "读书"],
-  ibkr: ["IBKR", "ibkr", "美股", "看盘", "开盘"],
-  chant: ["唱诵八大咒", "八大咒", "唱诵"],
-  affirm: ["积极暗示", "肯定语", "自我暗示"],
-  guasha: ["刮痧按摩", "面部刮痧", "刮痧"],
-  skincare: ["基础护肤", "护肤"],
-  massager: ["按摩仪"],
-  moxa: ["艾灸仪", "艾灸"],
-  calligraphy: ["练字"],
-  shower: ["洗澡"],
-  wash: ["洗漱"],
-  beauty: ["美容仪"],
-  oil: ["精油按摩", "精油"],
-  journal: ["写日记", "日记"],
-  music: ["音乐"],
+  book: ["纸书", "阅读", "看书", "读书", "reading", "read a book", "read"],
+  ibkr: ["IBKR", "ibkr", "美股", "看盘", "开盘", "stock market", "market open", "stocks"],
+  chant: ["唱诵八大咒", "八大咒", "唱诵", "mantra", "chanting", "chant"],
+  affirm: ["积极暗示", "肯定语", "自我暗示", "affirmations", "affirmation"],
+  guasha: ["刮痧按摩", "面部刮痧", "刮痧", "gua sha", "guasha"],
+  skincare: ["基础护肤", "护肤", "skincare", "skin care"],
+  massager: ["按摩仪", "massager"],
+  moxa: ["艾灸仪", "艾灸", "moxibustion", "moxa"],
+  calligraphy: ["练字", "calligraphy", "handwriting"],
+  shower: ["洗澡", "shower", "bath"],
+  wash: ["洗漱", "wash up", "brush teeth", "brush my teeth"],
+  beauty: ["美容仪", "beauty device"],
+  oil: ["精油按摩", "精油", "oil massage", "essential oil"],
+  journal: ["写日记", "日记", "journaling", "journal"],
+  music: ["音乐", "music"],
 };
 const ALIAS_ROWS = Object.entries(ALIASES).flatMap(([id, aliases]) => aliases.map((alias) => ({ id, alias }))).sort((a, b) => b.alias.length - a.alias.length);
 
 function explicitStatus(text: string): EntryStatus | null {
-  if (/不确定|可能|也许|待定|再说|纠结/.test(text)) return "unsure";
-  if (/不想做|不再做|今晚不做|不做|跳过|取消|算了/.test(text)) return "skip";
-  if (/今晚|想做|要做|准备|待会|打算|计划/.test(text)) return "want";
-  if (/已完成|已经完成|完成了|做了|冥想了|洗了|看了|写了|练了|唱了|浇了|按摩了/.test(text)) return "done";
+  if (/不确定|可能|也许|待定|再说|纠结|\b(?:maybe|not sure|unsure|might|perhaps)\b/i.test(text)) return "unsure";
+  if (/不想做|不再做|今晚不做|不做|跳过|取消|算了|\b(?:don't want|do not want|skip|not tonight|won't|cancel)\b/i.test(text)) return "skip";
+  if (/今晚|想做|要做|准备|待会|打算|计划|\b(?:tonight|want to|going to|gonna|plan to|will|i'll)\b/i.test(text)) return "want";
+  if (/已完成|已经完成|完成了|做了|冥想了|洗了|看了|写了|练了|唱了|浇了|按摩了|\b(?:did|done|finished|already|meditated|showered|read|wrote)\b/i.test(text)) return "done";
   return null;
 }
 
 function minutesIn(text: string, fallback: number): number {
-  const match = text.match(/(\d{1,3})\s*(?:分钟|分|min)/i);
+  const match = text.match(/(\d{1,3})\s*(?:分钟|分|min(?:ute)?s?)/i);
   if (match) return Math.min(240, Math.max(1, Number(match[1])));
-  if (/半小时/.test(text)) return 30;
+  if (/半小时|half an hour/i.test(text)) return 30;
   return fallback;
 }
 
 function customName(text: string): string {
   return text
     .replace(/今晚|想做|要做|准备|待会儿?|打算|计划/g, "")
-    .replace(/\d{1,3}\s*(?:分钟|分|min)/gi, "")
-    .replace(/半小时/g, "")
+    .replace(/\b(?:tonight|i|want to|going to|gonna|plan to|will|i'll|for|and|then|to)\b/gi, " ")
+    .replace(/\d{1,3}\s*(?:分钟|分|min(?:ute)?s?)/gi, "")
+    .replace(/半小时|half an hour/gi, "")
     .replace(/^(?:我|先|再|要|去)/, "")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, 24);
 }
 
 function flowerFor(text: string, activityName?: string): string | null {
-  if (/拒绝|边界|真实需求|表达.*需求|说出.*需要/.test(text)) return "表达真实的需求，也温柔地守住边界";
-  if (/允许.*休息|累了.*休息|休息/.test(text)) return "累的时候，允许自己休息";
-  if (/身体|护肤|洗澡|按摩|艾灸|运动/.test(text)) return "认真照顾自己的身体";
+  if (/拒绝|边界|真实需求|表达.*需求|说出.*需要|boundar|said no|my needs?/i.test(text)) return "表达真实的需求，也温柔地守住边界";
+  if (/允许.*休息|累了.*休息|休息|\brest(?:ed)?\b/i.test(text)) return "累的时候，允许自己休息";
+  if (/身体|护肤|洗澡|按摩|艾灸|运动|my body|skincare|shower|massage|exercise|workout/i.test(text)) return "认真照顾自己的身体";
   if (activityName) return `完成了${activityName}，认真照顾了今天的自己`;
   return null;
 }
@@ -110,7 +112,7 @@ export function parseJournal(text: string): ParsedJournal {
   const sentences = text.split(/[\n。！？!?；;]+/).map((x) => x.trim()).filter(Boolean);
   for (const sentence of sentences) {
     let inherited: EntryStatus | null = null;
-    const clauses = sentence.split(/[，,、]+/).map((x) => x.trim()).filter(Boolean);
+    const clauses = sentence.split(/[，,、]+|\s+(?:and|then)\s+/i).map((x) => x.trim()).filter(Boolean);
     for (const clause of clauses) {
       const explicit = explicitStatus(clause);
       const status = explicit ?? inherited ?? "unsure";
@@ -128,7 +130,7 @@ export function parseJournal(text: string): ParsedJournal {
           id,
           name: activity.name,
           minutes: minutesIn(clause, activity.minutes),
-          explicitMinutes: /\d{1,3}\s*(?:分钟|分|min)|半小时/i.test(clause),
+          explicitMinutes: /\d{1,3}\s*(?:分钟|分|min)|半小时|half an hour/i.test(clause),
           status,
           custom: false,
         };
@@ -137,9 +139,9 @@ export function parseJournal(text: string): ParsedJournal {
         if (flower) flowers.add(flower);
       }
 
-      if (/冥想/.test(clause)) {
+      if (/冥想|meditat/i.test(clause)) {
         matched = true;
-        activities.set("meditation", { key: "meditation", id: "meditation", name: "冥想", minutes: minutesIn(clause, 30), explicitMinutes: /\d{1,3}\s*(?:分钟|分|min)|半小时/i.test(clause), status, custom: false });
+        activities.set("meditation", { key: "meditation", id: "meditation", name: "冥想", minutes: minutesIn(clause, 30), explicitMinutes: /\d{1,3}\s*(?:分钟|分|min)|半小时|half an hour/i.test(clause), status, custom: false });
         const flower = status === "done" ? flowerFor(clause, "冥想") : flowerFor(clause);
         if (flower) flowers.add(flower);
       }
@@ -148,7 +150,7 @@ export function parseJournal(text: string): ParsedJournal {
         const name = customName(clause);
         if (name.length >= 2 && !/^(?:和|跟|与|然后)$/.test(name)) {
           const key = `custom:${name}`;
-          activities.set(key, { key, id: null, name, minutes: minutesIn(clause, 5), explicitMinutes: /\d{1,3}\s*(?:分钟|分|min)|半小时/i.test(clause), status, custom: true });
+          activities.set(key, { key, id: null, name, minutes: minutesIn(clause, 5), explicitMinutes: /\d{1,3}\s*(?:分钟|分|min)|半小时|half an hour/i.test(clause), status, custom: true });
         }
       }
       const flower = flowerFor(clause);
