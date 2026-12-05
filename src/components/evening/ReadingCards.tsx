@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { READING } from "@/lib/evening/reading";
 import { cn } from "@/lib/utils";
+import { DailyBook } from "./DailyBook";
 
 function canSpeak() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
@@ -44,6 +45,7 @@ export function ReadingCards() {
 
   return (
     <div className="flex flex-col gap-3">
+      <DailyBook />
       {READING.map((card, i) => {
         const v = card.variants[pick[i] ?? 0] ?? card.variants[0];
         if (!v) return null;
