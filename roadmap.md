@@ -23,3 +23,4 @@
 - [ ] Recordings: keep full original audio locally with playback + export first; if Notion upload fails or is too big, keep locally, warn, still sync text.
 - [x] Daily book reading: local EPUB/PDF text upload; show the day's portion on opening, one chapter/section split at about 10 pages (PDF without bookmarks falls back to pages); same-day reopening keeps the portion. Backup/restore, browse, delete, original-language on-device speech; upload, reopening, daily advancement and record preservation verified with test books on mobile/desktop. Scans/DRM/images/original layout unsupported; phone voice playback still needs device testing.
 - [ ] Notion book source — blocked on real authorization + relay; show disconnected status, never simulate reading.
+- [ ] Notion 每位使用者各自授权：创建公共授权客户端，所有问题与说明使用中文，并解释「创建授权客户端」。
