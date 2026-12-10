@@ -1,7 +1,9 @@
 import { tr, type Lang } from "@/lib/evening/i18n";
 import { useEffect, useState } from "react";
 
-import type { Affirmation } from "@/lib/evening/journal";
+import { affirmationBatch, type Affirmation } from "@/lib/evening/journal";
+import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -19,6 +21,8 @@ export function Affirmations({ lang, items, selected, planned, onChange, onSelec
   const [category, setCategory] = useState("温柔的力量");
   const [speaking, setSpeaking] = useState(false);
   const [canSpeak, setCanSpeak] = useState(false);
+  const [batch, setBatch] = useState(0);
+  const visible = affirmationBatch(items, batch);
 
   useEffect(() => {
     setCanSpeak("speechSynthesis" in window);
@@ -67,7 +71,7 @@ export function Affirmations({ lang, items, selected, planned, onChange, onSelec
         </button>
       </div>
       <ul className="flex flex-col gap-2">
-        {items.map((item) => {
+        {visible.map((item) => {
           const on = selected.includes(item.id);
           return (
             <li key={item.id} className={cn("rounded-2xl p-2", on ? "bg-tea-soft" : "bg-muted/65")}>
@@ -90,6 +94,9 @@ export function Affirmations({ lang, items, selected, planned, onChange, onSelec
       <button onClick={add} disabled={!text.trim()} className="h-10 rounded-full bg-muted text-sm disabled:opacity-40">收进我的暗示库</button>
       <button onClick={onAddActivity} className="h-11 rounded-full bg-gold-soft text-sm text-gold-foreground">{planned ? "积极暗示已在今晚 · 再点可移除" : "加入今晚 · 5 分钟"}</button>
       <p className="text-[11px] leading-5 text-muted-foreground">初始语句来自你的原文或本应用原创，未伪造书籍引用。朗读使用设备语音；录制自己的声音留待以后。</p>
+      <Button variant="ghost" disabled={items.length <= 6} onClick={() => setBatch((current) => current + 1)} className="h-11 rounded-full text-muted-foreground">
+        <RefreshCw aria-hidden="true" />换一批
+      </Button>
     </div>
   );
 }

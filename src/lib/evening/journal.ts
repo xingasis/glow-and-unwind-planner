@@ -19,6 +19,12 @@ export interface Affirmation {
   text: string;
   category: string;
 }
+
+export function affirmationBatch(items: Affirmation[], batch: number): Affirmation[] {
+  if (items.length <= 6) return items;
+  const start = (batch % Math.ceil(items.length / 6)) * 6;
+  return Array.from({ length: 6 }, (_, index) => items[(start + index) % items.length]).filter((item): item is Affirmation => item !== undefined);
+}
 export interface ExtractedActivity {
   key: string;
   id: string | null;

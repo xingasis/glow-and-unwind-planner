@@ -129,6 +129,7 @@ const EXACT: Record<string, string> = {
   "建议每晚选 3–5 句 · 当前": "Pick 3–5 a night · now", "句": "lines", "朗读所选": "Read selected",
   "新增积极暗示": "New affirmation", "写一句自己的话": "Write a line of your own", "新增语句分类": "New category",
   "收进我的暗示库": "Save to my library", "编辑积极暗示": "Edit affirmation",
+  "换一批": "Another set",
   "积极暗示已在今晚 · 再点可移除": "Affirmations are in tonight · tap again to remove", "加入今晚 · 5 分钟": "Add tonight · 5 min",
   "初始语句来自你的原文或本应用原创，未伪造书籍引用。朗读使用设备语音；录制自己的声音留待以后。": "Starter lines are your own words or written for this app, never invented book quotes. Reading uses the device voice; recording your own voice comes later.",
   "本自具足": "Already whole", "与自己结盟": "On my own side", "生命的主权": "Owning my life", "安住当下": "Settled in now", "温柔的力量": "Gentle strength",
