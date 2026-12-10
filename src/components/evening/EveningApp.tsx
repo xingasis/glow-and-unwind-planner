@@ -596,6 +596,7 @@ export function EveningApp() {
             <p className="text-xs text-muted-foreground">选几句，慢慢读给自己听</p>
           </div>
           <Affirmations
+            lang={lang}
             items={s.affirmations}
             selected={s.affirmationPick}
             planned={planIds.includes("affirm")}

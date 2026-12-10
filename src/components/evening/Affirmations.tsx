@@ -1,10 +1,11 @@
-import { tr } from "@/lib/evening/i18n";
+import { tr, type Lang } from "@/lib/evening/i18n";
 import { useEffect, useState } from "react";
 
 import type { Affirmation } from "@/lib/evening/journal";
 import { cn } from "@/lib/utils";
 
 interface Props {
+  lang: Lang;
   items: Affirmation[];
   selected: string[];
   planned: boolean;
@@ -13,7 +14,7 @@ interface Props {
   onAddActivity: () => void;
 }
 
-export function Affirmations({ items, selected, planned, onChange, onSelected, onAddActivity }: Props) {
+export function Affirmations({ lang, items, selected, planned, onChange, onSelected, onAddActivity }: Props) {
   const [text, setText] = useState("");
   const [category, setCategory] = useState("温柔的力量");
   const [speaking, setSpeaking] = useState(false);
@@ -44,7 +45,7 @@ export function Affirmations({ items, selected, planned, onChange, onSelected, o
     window.speechSynthesis.cancel();
     chosen.forEach((item, index) => {
       const utterance = new SpeechSynthesisUtterance(item.text);
-      const en = document.documentElement.lang === "en";
+      const en = lang === "en";
       if (en) utterance.text = tr(item.text);
       utterance.lang = en || item.text === "Relax but alert" ? "en-US" : "zh-CN";
       utterance.rate = 0.82;
@@ -74,17 +75,17 @@ export function Affirmations({ items, selected, planned, onChange, onSelected, o
                 <button onClick={() => toggle(item.id)} aria-pressed={on} aria-label={`${on ? "取消" : "选择"}：${item.text}`} className={cn("h-10 w-10 shrink-0 rounded-full text-lg", on ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground")}>
                   {on ? "✓" : "○"}
                 </button>
-                <input value={item.text} onChange={(e) => patch(item.id, { text: e.target.value })} aria-label="编辑积极暗示" className="h-10 min-w-0 flex-1 rounded-xl bg-card px-3 text-sm" />
+                <input value={lang === "en" ? tr(item.text) : item.text} onChange={(e) => patch(item.id, { text: e.target.value })} aria-label="编辑积极暗示" className="h-10 min-w-0 flex-1 rounded-xl bg-card px-3 text-sm" />
                 <button onClick={() => { onChange(items.filter((a) => a.id !== item.id)); onSelected(selected.filter((id) => id !== item.id)); }} className="h-10 shrink-0 px-1 text-xs text-muted-foreground" aria-label={`删除：${item.text}`}>删除</button>
               </div>
-              <input value={item.category} onChange={(e) => patch(item.id, { category: e.target.value })} aria-label={`分类：${item.text}`} className="ml-12 h-7 w-36 rounded-lg bg-transparent px-2 text-[11px] text-muted-foreground" />
+              <input value={lang === "en" ? tr(item.category) : item.category} onChange={(e) => patch(item.id, { category: e.target.value })} aria-label={`分类：${item.text}`} className="ml-12 h-7 w-36 rounded-lg bg-transparent px-2 text-[11px] text-muted-foreground" />
             </li>
           );
         })}
       </ul>
       <div className="grid grid-cols-[1fr_7rem] gap-2">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="写一句自己的话" aria-label="新增积极暗示" className="h-11 min-w-0 rounded-full border border-input bg-background px-4 text-sm" />
-        <input value={category} onChange={(e) => setCategory(e.target.value)} aria-label="新增语句分类" className="h-11 min-w-0 rounded-full border border-input bg-background px-3 text-xs" />
+        <input value={lang === "en" ? tr(category) : category} onChange={(e) => setCategory(e.target.value)} aria-label="新增语句分类" className="h-11 min-w-0 rounded-full border border-input bg-background px-3 text-xs" />
       </div>
       <button onClick={add} disabled={!text.trim()} className="h-10 rounded-full bg-muted text-sm disabled:opacity-40">收进我的暗示库</button>
       <button onClick={onAddActivity} className="h-11 rounded-full bg-gold-soft text-sm text-gold-foreground">{planned ? "积极暗示已在今晚 · 再点可移除" : "加入今晚 · 5 分钟"}</button>
