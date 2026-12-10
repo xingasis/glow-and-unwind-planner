@@ -386,30 +386,31 @@ export function EveningApp() {
         {/* Library */}
         <section id="library" aria-labelledby="lib-title" className="flex scroll-mt-6 flex-col gap-4 pt-4">
           <h2 id="lib-title" className="px-1 font-display text-xl">活动库</h2>
-          {s.context === "washed" && (
+          {(
             <div className="rounded-2xl bg-tea-soft/60 px-3 py-2">
               <div className="flex items-center gap-2 overflow-x-auto">
                 <span className="shrink-0 text-xs font-medium">营造温馨氛围</span>
                 <BoostButton label="小灯" on={s.environment.includes("lamp")} onClick={() => toggleEnvironment("lamp")} />
                 <BoostButton label="香薰" on={s.environment.includes("aroma")} onClick={() => toggleEnvironment("aroma")} />
+                <BoostButton label="蜡烛" on={s.environment.includes("candle")} onClick={() => toggleEnvironment("candle")} />
               </div>
               <p className="mt-1 text-[11px] text-muted-foreground">环境微动作，不单独计时；明火离开或睡前熄灭。</p>
             </div>
           )}
-          {GROUPS.map((g) => {
-            const acts = ACTIVITIES.filter((a) => a.group === g.id);
+          {GROUPS.filter((g) => g.id !== "hand" && g.id !== "device" && g.id !== "late").map((g) => {
+            const acts = ACTIVITIES.filter((a) => (a.group === g.id || (g.id === "prep" && (a.group === "hand" || a.group === "device"))) && a.id !== "music");
             return (
               <div key={g.id} className="surface p-4">
                 <div className="mb-3 flex items-baseline justify-between">
-                  <h3 className="font-display text-base">{g.name}</h3>
+                  <h3 className="font-display text-base">{g.id === "prep" ? "洗漱与护肤" : g.id === "quiet" ? "与自己相处" : g.name}</h3>
                   <span className="text-xs text-muted-foreground">{g.sub}</span>
                 </div>
-                <div className={cn("grid gap-2", acts.length === 4 || acts.length === 1 ? "grid-cols-2" : "grid-cols-3")}>
+                <div className={cn("grid gap-2", g.id === "prep" ? "grid-cols-6" : acts.length === 4 || acts.length === 1 ? "grid-cols-2" : "grid-cols-3")}>
                   {acts.map((a) => {
                     const on = planIds.includes(a.id);
                     const cur = s.plan.find((p) => p.id === a.id)?.minutes;
                     return (
-                      <div key={a.id} className="flex flex-col gap-1.5">
+                      <div key={a.id} className={cn("flex flex-col gap-1.5", g.id === "prep" && (a.group === "prep" ? "col-span-3" : "col-span-2"))}>
                       <button
                         onClick={() => toggleActivity(a.id)}
                         aria-pressed={on}
@@ -459,7 +460,7 @@ export function EveningApp() {
                     );
                   })}
                 </div>
-                {g.id === "hand" && (
+                {g.id === "prep" && (
                   <div className="mt-3 rounded-2xl bg-gold-soft/55 px-3 py-2">
                     <div className="flex items-center gap-2 overflow-x-auto">
                       <span className="shrink-0 text-xs font-medium">暖暖身体，宠爱自己</span>
@@ -469,12 +470,6 @@ export function EveningApp() {
                     </div>
                   </div>
                 )}
-                {g.id === "quiet" && (planIds.includes("book") || planIds.includes("journal")) && (
-                  <div className="mt-3 flex items-center gap-2 overflow-x-auto rounded-2xl bg-tea-soft/50 px-3 py-2">
-                    <span className="shrink-0 text-xs">阅读写日记时，也可以有声音</span>
-                    <BoostButton label="音乐" on={planIds.includes("music")} onClick={() => addActivity("music")} />
-                  </div>
-                )}
                 {g.id === "late" && market && (
                   <p className="mt-3 text-xs leading-5 text-muted-foreground">
                     美股今晚 {hhmm(market.open)} 开盘（{market.dst ? "夏令时" : "冬令时"}）
@@ -482,7 +477,7 @@ export function EveningApp() {
                     {planIds.includes("ibkr") ? " · 可与阅读、写日记、护肤或清醒冥想并行" : ""}
                   </p>
                 )}
-                {g.id === "device" && bothFace && (
+                {g.id === "prep" && bothFace && (
                   <p className="mt-3 rounded-xl bg-gold-soft px-3 py-2 text-xs text-gold-foreground">
                     美容仪和刮痧，建议分开两晚，皮肤会更舒服。
                   </p>

@@ -53,6 +53,7 @@ const EXACT: Record<string, string> = {
   "冥想": "Meditation", "冥想时长": "Meditation length", "冥想会一直留着。": "Meditation always stays.",
   "饭后时光": "After dinner", "还坐在餐桌边的时候": "While still at the table",
   "洗漱准备": "Wash up", "把今天轻轻放下": "Gently set today down",
+  "洗漱与护肤": "Wash & skincare", "与自己相处": "Time with myself", "蜡烛": "Candle",
   "手法类": "By hand", "用指腹照顾自己": "Care with your fingertips",
   "仪器类": "Devices", "交给安静的器具": "Let quiet tools help",
   "睡前静读": "Quiet reading", "给心一点留白": "A little space for the heart",
