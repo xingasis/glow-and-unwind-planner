@@ -74,6 +74,7 @@ const EXACT: Record<string, string> = {
   "细雨": "Drizzle", "夜雨": "Night rain", "屋檐": "Eaves", "窗边": "By the window", "雨林": "Rainforest",
   "柔白": "Soft white", "粉噪": "Pink noise", "棕噪": "Brown noise", "暗噪": "Dark noise", "风扇": "Fan",
   "藏式颂钵": "Tibetan bowl", "水晶钵": "Crystal bowl", "风铃": "Chimes", "雨棒": "Rain stick", "锣声": "Gong", "疗愈合奏": "Healing ensemble",
+  "做完了": "Done", "✓ 已完成": "✓ Done", " · 已完成": " · done", "· 已完成": "· done", "点一下加入今晚，做完就划掉": "Tap to add to tonight, cross off when done", "今晚新增事项": "Added for tonight", "仅今晚 · 点一下移除": "Tonight only · tap to remove",
   "完成": "Done", "已完成": "Done", "并行": "Parallel", "并行中": "In parallel", "撤销": "Undo", "取消": "Cancel",
   "删除": "Delete", "选择": "Select", "点亮": "Light up", "加回今晚": "Add back tonight", "时长": "Length",
   "时长（分钟）": "Length (min)", "分钟": "min", "分": "min", "当前时间": "Now", "预计完成": "Est. done",

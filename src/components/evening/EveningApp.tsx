@@ -11,8 +11,7 @@ import { STORAGE_KEY, defaults, loadSaved, persist, type Saved } from "@/lib/eve
 import { cn } from "@/lib/utils";
 import { Affirmations } from "./Affirmations";
 import { FlowerGarden } from "./FlowerGarden";
-import { PlanList } from "./PlanList";
-import { suggestDrops } from "@/lib/evening/trim";
+
 import { ReadingCards } from "./ReadingCards";
 import { SoundBar } from "./SoundBar";
 import { VoiceJournal } from "./VoiceJournal";
@@ -74,14 +73,6 @@ export function EveningApp() {
     [now, s.plan, s.done, s.meditationOn, s.meditation, market],
   );
 
-  const budget = useMemo(() => {
-    if (!now || !schedule) return null;
-    const [h, m] = s.bedtime.split(":").map(Number);
-    const t = new Date(now);
-    t.setHours(h ?? 23, m ?? 30, 0, 0);
-    if ((h ?? 23) < 12 && now.getHours() >= 12) t.setDate(t.getDate() + 1);
-    return Math.round((t.getTime() - schedule.end.getTime()) / 60000);
-  }, [now, schedule, s.bedtime]);
 
   const planIds = s.plan.map((p) => p.id);
 
@@ -90,9 +81,9 @@ export function EveningApp() {
     if (m === "light") up({ mode: m, prevMeditation: s.meditation, meditation: 5 });
     else up({ mode: m, meditation: s.prevMeditation || 30 });
   };
-  const drops = budget !== null && budget < 0 ? suggestDrops(s.plan, -budget, s.done) : [];
+
   const toggleActivity = (id: string) => {
-    if (planIds.includes(id)) up({ plan: s.plan.filter((p) => p.id !== id) });
+    if (planIds.includes(id)) setS((prev) => ({ ...prev, plan: prev.plan.filter((p) => p.id !== id), done: prev.done.filter((x) => x !== id) }));
     else addActivity(id);
   };
   const setMinutes = (id: string, minutes: number) => {
@@ -172,10 +163,8 @@ export function EveningApp() {
       done: prev.done.filter((x) => x !== id),
     }));
   };
-  const skipFromLibrary = (id: string) => {
-    if (s.plan.some((p) => p.id === id)) return skip(id);
-    setS((prev) => ({ ...prev, skipped: [...prev.skipped.filter((x) => x !== id), id] }));
-  };
+  const toggleDone = (id: string) =>
+    setS((prev) => ({ ...prev, done: prev.done.includes(id) ? prev.done.filter((x) => x !== id) : [...prev.done, id] }));
   const doUndo = () => {
     if (!undo) return;
     setS((prev) => {
@@ -216,7 +205,7 @@ export function EveningApp() {
   };
 
   const bothFace = planIds.includes("beauty") && planIds.includes("guasha");
-  const doneCount = s.plan.filter((p) => s.done.includes(p.id)).length;
+
   const last = s.history[0];
 
   return (
@@ -385,7 +374,16 @@ export function EveningApp() {
 
         {/* Library */}
         <section id="library" aria-labelledby="lib-title" className="flex scroll-mt-6 flex-col gap-4 pt-4">
-          <h2 id="lib-title" className="px-1 font-display text-xl">活动库</h2>
+          <div className="flex items-end justify-between px-1">
+            <div>
+              <h2 id="lib-title" className="font-display text-xl">活动库</h2>
+              <p className="text-xs text-muted-foreground">点一下加入今晚，做完就划掉</p>
+            </div>
+            <div className="text-right">
+              <p className="font-display text-2xl tabular-nums">{schedule ? hhmm(schedule.end) : "--:--"}</p>
+              <p className="text-[11px] text-muted-foreground">预计可以入睡</p>
+            </div>
+          </div>
           {(
             <div className="rounded-2xl bg-tea-soft/60 px-3 py-2">
               <div className="flex items-center gap-2 overflow-x-auto">
@@ -411,22 +409,16 @@ export function EveningApp() {
                     const cur = s.plan.find((p) => p.id === a.id)?.minutes;
                     return (
                       <div key={a.id} className={cn("flex flex-col gap-1.5", g.id === "prep" && (a.group === "prep" ? "col-span-3" : "col-span-2"))}>
-                      <button
-                        onClick={() => toggleActivity(a.id)}
-                        aria-pressed={on}
-                        className={cn(
-                          "flex min-h-16 flex-col items-center justify-center rounded-2xl px-2 py-2 text-sm transition-all active:scale-95",
-                          on ? "bg-primary text-primary-foreground shadow-soft" : "bg-muted text-foreground",
-                        )}
-                      >
-                        <span>{a.name}</span>
-                        <span className={cn("text-[11px]", on ? "opacity-80" : "text-muted-foreground")}>
-                          {a.options ? `${s.plan.find((p) => p.id === a.id)?.minutes ?? a.minutes}` : a.minutes} 分
-                          {on && schedule?.slots[a.id]
-                            ? ` · ${hhmm(schedule.slots[a.id]!.finish)} 完成`
-                            : a.parallelOk && " · 可并行"}
-                        </span>
-                      </button>
+                      <ActivityTile
+                        name={a.name}
+                        minutes={cur ?? a.minutes}
+                        on={on}
+                        done={on && s.done.includes(a.id)}
+                        finish={on && schedule?.slots[a.id] ? hhmm(schedule.slots[a.id]!.finish) : null}
+                        parallelHint={!!a.parallelOk}
+                        onToggle={() => toggleActivity(a.id)}
+                        onDone={() => toggleDone(a.id)}
+                      />
                       {a.options && (
                         <div className="flex gap-1" role="group" aria-label={`${a.name}时长`}>
                           {a.options.map((m) => (
@@ -444,18 +436,7 @@ export function EveningApp() {
                           ))}
                         </div>
                       )}
-                      {a.id === "ibkr" && (
-                        <button
-                          onClick={() => skipFromLibrary(a.id)}
-                          aria-pressed={s.skipped.includes(a.id)}
-                          className={cn(
-                            "h-9 rounded-full text-xs transition-colors",
-                            s.skipped.includes(a.id) ? "bg-gold text-gold-foreground" : "bg-gold-soft text-gold-foreground",
-                          )}
-                        >
-                          {s.skipped.includes(a.id) ? "今晚已留白" : "今晚不做"}
-                        </button>
-                      )}
+
                       </div>
                     );
                   })}
@@ -485,104 +466,35 @@ export function EveningApp() {
               </div>
             );
           })}
-        </section>
-
-        {/* Current combination */}
-        <section aria-labelledby="combo-title" className="flex flex-col gap-3">
-          <div className="flex items-end justify-between px-1">
-            <div>
-              <h2 id="combo-title" className="font-display text-xl">今晚的组合</h2>
-              <p className="text-xs text-muted-foreground">
-                完成 {doneCount}/{s.plan.length} · 拖动左侧手柄或用箭头调整顺序
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="font-display text-2xl tabular-nums">{schedule ? hhmm(schedule.end) : "--:--"}</p>
-              <p className="text-[11px] text-muted-foreground">预计可以入睡</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
-            <span>想在</span>
-            {["23:00", "23:30", "00:00"].map((b) => (
-              <button
-                key={b}
-                onClick={() => up({ bedtime: b })}
-                aria-pressed={s.bedtime === b}
-                className={cn(
-                  "h-9 rounded-full px-3 tabular-nums",
-                  s.bedtime === b ? "bg-tea-soft text-foreground" : "bg-transparent",
-                )}
-              >
-                {b}
-              </button>
-            ))}
-            <span>
-              前入睡
-              {budget !== null && (budget >= 0 ? ` · 余 ${budget} 分` : ` · 超出 ${-budget} 分`)}
-            </span>
-          </div>
-
-          {budget !== null && budget < 0 && drops.length > 0 && (
-            <div className="surface flex flex-col gap-2 px-4 py-3">
-              <p className="text-sm">
-                超出 {-budget} 分钟 · <span className="text-muted-foreground">放下这些，就能按时入睡</span>
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {drops.map((id) => {
-                  const it = s.plan.find((p) => p.id === id);
+          {s.plan.some((p) => p.custom) && (
+            <div className="surface p-4">
+              <div className="mb-3 flex items-baseline justify-between">
+                <h3 className="font-display text-base">今晚新增事项</h3>
+                <span className="text-xs text-muted-foreground">仅今晚 · 点一下移除</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {s.plan.filter((p) => p.custom).map((it) => {
+                  const isDone = s.done.includes(it.id);
+                  const slot = schedule?.slots[it.id];
                   return (
-                    <button
-                      key={id}
-                      onClick={() => skip(id)}
-                      className="h-10 rounded-full bg-gold-soft px-4 text-sm text-gold-foreground"
-                    >
-                      今晚不做 · {it ? planItemName(it) : id} {it?.minutes}′
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-[11px] text-muted-foreground">冥想会一直留着。</p>
-            </div>
-          )}
-
-          <p className="px-1 text-[11px] leading-5 text-muted-foreground">
-            「并行」与当前这一组同时开始，不绑定某一项，按实际重叠计时。艾灸和按摩需保持清醒看护，设备允许才并行，不与睡眠并行。
-            {s.plan.some((p) => p.custom) ? " 临时事项只在今晚，可改名、时长、顺序和并行，不进入永久库。" : ""}
-          </p>
-          <PlanList
-            items={s.plan}
-            schedule={schedule}
-            done={s.done}
-            onChange={(plan) => up({ plan })}
-            onToggleDone={(id) =>
-              up({ done: s.done.includes(id) ? s.done.filter((x) => x !== id) : [...s.done, id] })
-            }
-            onSkip={skip}
-          />
-
-          {s.skipped.length > 0 && (
-            <div className="rounded-2xl bg-gold-soft/60 px-4 py-3">
-              <p className="text-sm text-gold-foreground">今晚留白了 {s.skipped.length} 件，多出来的时间属于你。</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {s.skipped.map((id) => {
-                  const activity = getActivity(id);
-                  return activity ? (
-                    <button
-                      key={id}
-                      onClick={() => addActivity(id)}
-                      className="h-9 rounded-full bg-card px-3 text-xs text-muted-foreground"
-                      aria-label={`把 ${activity.name} 加回今晚`}
-                    >
-                      {activity.name} · 加回
-                    </button>
-                  ) : (
-                    <span key={id} className="rounded-full bg-card px-3 py-2 text-xs text-muted-foreground">临时事项已留白</span>
+                    <ActivityTile
+                      key={it.id}
+                      name={planItemName(it)}
+                      minutes={it.minutes}
+                      on
+                      done={isDone}
+                      finish={slot ? hhmm(slot.finish) : null}
+                      onToggle={() => skip(it.id)}
+                      onDone={() => toggleDone(it.id)}
+                    />
                   );
                 })}
               </div>
             </div>
           )}
         </section>
+
+
 
         {/* Flowers */}
         <section aria-labelledby="flowers-title" className="flex flex-col gap-3 pt-4">
@@ -711,5 +623,47 @@ function BoostButton({ label, on, onClick }: { label: string; on: boolean; onCli
     >
       {on ? "✓ " : "＋"}{label}
     </button>
+  );
+}
+
+function ActivityTile(p: {
+  name: string;
+  minutes: number;
+  on: boolean;
+  done: boolean;
+  finish: string | null;
+  parallelHint?: boolean;
+  onToggle: () => void;
+  onDone: () => void;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col rounded-2xl transition-colors",
+        p.on ? (p.done ? "bg-tea-soft text-muted-foreground" : "bg-primary text-primary-foreground shadow-soft") : "bg-muted text-foreground",
+      )}
+    >
+      <button
+        onClick={p.onToggle}
+        aria-pressed={p.on}
+        className="flex min-h-16 flex-col items-center justify-center rounded-2xl px-2 py-2 text-sm transition-transform active:scale-95"
+      >
+        <span className={cn(p.done && "line-through decoration-1")}>{p.name}</span>
+        <span className={cn("text-[11px]", p.on ? "opacity-80" : "text-muted-foreground")}>
+          {p.minutes} 分
+          {p.done ? " · 已完成" : p.finish ? ` · ${p.finish} 完成` : p.parallelHint && " · 可并行"}
+        </span>
+      </button>
+      {p.on && (
+        <button
+          onClick={p.onDone}
+          aria-pressed={p.done}
+          aria-label={p.done ? `${p.name}：已完成，点按取消` : `标记 ${p.name} 完成`}
+          className={cn("mx-1.5 mb-1.5 h-9 rounded-full text-xs", p.done ? "bg-card text-foreground" : "bg-background/25")}
+        >
+          {p.done ? "✓ 已完成" : "做完了"}
+        </button>
+      )}
+    </div>
   );
 }
