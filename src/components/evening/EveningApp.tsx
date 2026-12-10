@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, Languages } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
 
 import { ACTIVITIES, CONTEXTS, GROUPS, MEDITATION_OPTIONS, getActivity, planItemName } from "@/lib/evening/data";
 import type { ParsedJournal } from "@/lib/evening/journal";
@@ -21,10 +24,10 @@ export const BRAND = "一夕自在";
 export function EveningApp() {
   const [s, setS] = useState<Saved>(() => defaults(new Date(0)));
   const [loaded, setLoaded] = useState(false);
-  const [lang, setLang] = useState<Lang>("zh");
+  const [lang, setLang] = useState<Lang>("en");
   useEffect(() => setLang(loadLang()), []);
-  const switchLang = () => {
-    const next: Lang = lang === "en" ? "zh" : "en";
+  const switchLang = (next: string) => {
+    if (next !== "en" && next !== "zh") return;
     setLang(next);
     try { localStorage.setItem(LANG_KEY, next); } catch { /* ignore */ }
   };
@@ -232,15 +235,21 @@ export function EveningApp() {
             <h1 className="mt-1 font-display text-[2rem] leading-tight tracking-wide">{BRAND}</h1>
           </div>
           <div className="flex flex-col items-end gap-1">
-            <button
-              type="button"
-              onClick={switchLang}
-              data-no-i18n
-              aria-label={lang === "en" ? "切换到中文" : "Switch to English"}
-              className="h-9 rounded-full border border-border bg-card/80 px-3 text-xs font-medium tracking-wider text-foreground"
-            >
-              {lang === "en" ? "中文" : "EN"}
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" data-no-i18n className="h-10 rounded-full border-border bg-card/80 px-3 text-xs text-foreground">
+                  <Languages aria-hidden="true" />
+                  languages
+                  <ChevronDown aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" data-no-i18n>
+                <DropdownMenuRadioGroup value={lang} onValueChange={switchLang} aria-label="languages">
+                  <DropdownMenuRadioItem value="zh" className="min-h-11">中文</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="en" className="min-h-11">English</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <p className="font-display text-3xl tabular-nums text-gold-foreground" aria-label="当前时间">
               {now ? hhmm(now) : "--:--"}
             </p>

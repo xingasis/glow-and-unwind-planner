@@ -234,5 +234,5 @@ export function tr(input?: string): string {
 const SORTED = Object.keys(EXACT).filter((k) => k.length >= 2).sort((a, b) => b.length - a.length);
 
 export function loadLang(): Lang {
-  try { return localStorage.getItem(LANG_KEY) === "en" ? "en" : "zh"; } catch { return "zh"; }
+  try { return localStorage.getItem(LANG_KEY) === "zh" ? "zh" : "en"; } catch { return "en"; }
 }
