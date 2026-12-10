@@ -23,6 +23,6 @@ describe("affirmation records across languages", () => {
     const input = view.getAllByRole("textbox")[0];
     if (!input) throw new Error("Missing affirmation editor");
     fireEvent.change(input, { target: { value: "I am enough" } });
-    expect(onChange).toHaveBeenCalledWith(DEFAULT_AFFIRMATIONS.map((item) => item.id === "aff-1" ? { ...item, text: "I am enough" } : item));
+    expect(onChange).toHaveBeenCalledWith(DEFAULT_AFFIRMATIONS.map((item) => item.id === "aff-6" ? { ...item, text: "I am enough" } : item));
   });
 });

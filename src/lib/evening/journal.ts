@@ -35,13 +35,24 @@ export interface ParsedJournal {
   summary: string;
 }
 
+/** Original reflections inspired by these traditions, not quotations from scripture. */
+export const EASTERN_AFFIRMATIONS: Affirmation[] = [
+  { id: "aff-dao-1", text: "我顺应自己的节奏，不强求每一步", category: "道家 · 原创转述" },
+  { id: "aff-dao-2", text: "柔软不是软弱，我可以像水一样前行", category: "道家 · 原创转述" },
+  { id: "aff-buddhist-1", text: "念头来了又去，我不必跟随每一个念头", category: "佛家 · 原创转述" },
+  { id: "aff-buddhist-2", text: "我以慈悲待自己，也把善意留给他人", category: "佛家 · 原创转述" },
+  { id: "aff-zen-1", text: "此刻只做此刻的事，心可以慢慢安住", category: "禅宗 · 原创转述" },
+  { id: "aff-zen-2", text: "不急着得到答案，先回到这一口呼吸", category: "禅宗 · 原创转述" },
+];
+
 export const DEFAULT_AFFIRMATIONS: Affirmation[] = [
+  { id: "aff-6", text: "Relax but alert", category: "安住当下" },
+  { id: "aff-4", text: "我跟自己站在一起", category: "与自己结盟" },
+  ...EASTERN_AFFIRMATIONS,
   { id: "aff-1", text: "我是好的", category: "本自具足" },
   { id: "aff-2", text: "我值得拥有世界上的一切", category: "本自具足" },
   { id: "aff-3", text: "我本自具足", category: "本自具足" },
-  { id: "aff-4", text: "我跟自己站在一起", category: "与自己结盟" },
   { id: "aff-5", text: "全世界我最大", category: "生命的主权" },
-  { id: "aff-6", text: "Relax but alert", category: "安住当下" },
   { id: "aff-7", text: "我的存在本身就有价值", category: "本自具足" },
   { id: "aff-8", text: "无论发生什么，我都不离开自己", category: "与自己结盟" },
   { id: "aff-9", text: "我是自己生命的中心", category: "生命的主权" },

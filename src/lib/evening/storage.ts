@@ -1,5 +1,5 @@
 import type { ContextId } from "./data";
-import { DEFAULT_AFFIRMATIONS, type Affirmation, type DiaryEntry, type Flower } from "./journal";
+import { DEFAULT_AFFIRMATIONS, EASTERN_AFFIRMATIONS, type Affirmation, type DiaryEntry, type Flower } from "./journal";
 import type { PlanItem } from "./schedule";
 import { isSoundKind, type SoundKind } from "./sound";
 
@@ -33,6 +33,7 @@ export interface Saved {
   flowers: Flower[];
   affirmations: Affirmation[];
   affirmationPick: string[];
+  affirmationEdition?: 1;
   lifeosUrl: string;
 }
 
@@ -73,6 +74,7 @@ export function defaults(now: Date): Saved {
     flowers: [],
     affirmations: DEFAULT_AFFIRMATIONS.map((a) => ({ ...a })),
     affirmationPick: DEFAULT_AFFIRMATIONS.slice(0, 5).map((a) => a.id),
+    affirmationEdition: 1,
     lifeosUrl: "",
   };
 }
@@ -89,6 +91,15 @@ export function loadSaved(now: Date): Saved {
     if (typeof s.soundVariant !== "number") s.soundVariant = 0;
     for (const key of ["environment", "diaries", "flowers", "affirmations", "affirmationPick"] as const) {
       if (!Array.isArray(s[key])) Object.assign(s, { [key]: base[key] });
+    }
+    if (parsed.affirmationEdition !== 1) {
+      const ids = new Set(s.affirmations.map((item) => item.id));
+      const texts = new Set(s.affirmations.map((item) => item.text));
+      const added = EASTERN_AFFIRMATIONS.filter((item) => !ids.has(item.id) && !texts.has(item.text));
+      const order = new Map(DEFAULT_AFFIRMATIONS.map((item, index) => [item.id, index]));
+      s.affirmations = [...s.affirmations, ...added.map((item) => ({ ...item }))]
+        .sort((a, b) => (order.get(a.id) ?? DEFAULT_AFFIRMATIONS.length) - (order.get(b.id) ?? DEFAULT_AFFIRMATIONS.length));
+      s.affirmationEdition = 1;
     }
     if (typeof s.lifeosUrl !== "string") s.lifeosUrl = "";
     if (s.date !== base.date) {

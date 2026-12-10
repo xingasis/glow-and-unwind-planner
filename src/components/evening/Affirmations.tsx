@@ -75,10 +75,10 @@ export function Affirmations({ lang, items, selected, planned, onChange, onSelec
                 <button onClick={() => toggle(item.id)} aria-pressed={on} aria-label={`${on ? "取消" : "选择"}：${item.text}`} className={cn("h-10 w-10 shrink-0 rounded-full text-lg", on ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground")}>
                   {on ? "✓" : "○"}
                 </button>
-                <input value={lang === "en" ? tr(item.text) : item.text} onChange={(e) => patch(item.id, { text: e.target.value })} aria-label="编辑积极暗示" className="h-10 min-w-0 flex-1 rounded-xl bg-card px-3 text-sm" />
+                <textarea rows={3} value={lang === "en" ? tr(item.text) : item.text} onChange={(e) => patch(item.id, { text: e.target.value })} aria-label="编辑积极暗示" className="min-w-0 flex-1 resize-none rounded-xl bg-card px-3 py-2 text-sm leading-6" />
                 <button onClick={() => { onChange(items.filter((a) => a.id !== item.id)); onSelected(selected.filter((id) => id !== item.id)); }} className="h-10 shrink-0 px-1 text-xs text-muted-foreground" aria-label={`删除：${item.text}`}>删除</button>
               </div>
-              <input value={lang === "en" ? tr(item.category) : item.category} onChange={(e) => patch(item.id, { category: e.target.value })} aria-label={`分类：${item.text}`} className="ml-12 h-7 w-36 rounded-lg bg-transparent px-2 text-[11px] text-muted-foreground" />
+              <input value={lang === "en" ? tr(item.category) : item.category} onChange={(e) => patch(item.id, { category: e.target.value })} aria-label={`分类：${item.text}`} className="ml-12 h-7 w-[calc(100%-3rem)] rounded-lg bg-transparent px-2 text-[11px] text-muted-foreground" />
             </li>
           );
         })}

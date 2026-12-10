@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseJournal } from "@/lib/evening/journal";
-import { STORAGE_KEY, loadSaved, nightKey, persist } from "@/lib/evening/storage";
+import { DEFAULT_AFFIRMATIONS, EASTERN_AFFIRMATIONS, parseJournal } from "@/lib/evening/journal";
+import { STORAGE_KEY, defaults, loadSaved, nightKey, persist } from "@/lib/evening/storage";
 
 describe("local voice journal extraction", () => {
   it("extracts meditation 30, oil, chant and a 5-minute temporary watering item", () => {
@@ -29,6 +29,32 @@ describe("local voice journal extraction", () => {
 });
 
 describe("V1 local data remains compatible", () => {
+  it("places Relax but alert and I stand with myself before the eastern reflections", () => {
+    const saved = defaults(new Date("2026-12-10T12:00:00Z"));
+    expect(saved.affirmations.slice(0, 8).map((item) => item.id)).toEqual(["aff-6", "aff-4", ...EASTERN_AFFIRMATIONS.map((item) => item.id)]);
+  });
+
+  it("updates an existing library once without overwriting edits, picks or deleted entries", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    const old = defaults(now);
+    delete old.affirmationEdition;
+    old.affirmations = DEFAULT_AFFIRMATIONS.filter((item) => !item.id.startsWith("aff-dao") && !item.id.startsWith("aff-buddhist") && !item.id.startsWith("aff-zen") && item.id !== "aff-1")
+      .map((item) => item.id === "aff-4" ? { ...item, text: "My own edited line" } : item);
+    old.affirmations.push({ id: "personal", text: "My personal words", category: "Mine" });
+    old.affirmationPick = ["aff-4", "personal"];
+    persist(old);
+    const loaded = loadSaved(now);
+    expect(loaded.affirmations.slice(0, 8).map((item) => item.id)).toEqual(["aff-6", "aff-4", ...EASTERN_AFFIRMATIONS.map((item) => item.id)]);
+    expect(loaded.affirmations.find((item) => item.id === "aff-4")?.text).toBe("My own edited line");
+    expect(loaded.affirmations.find((item) => item.id === "personal")).toEqual({ id: "personal", text: "My personal words", category: "Mine" });
+    expect(loaded.affirmationPick).toEqual(["aff-4", "personal"]);
+    expect(loaded.affirmations.some((item) => item.id === "aff-1")).toBe(false);
+    loaded.affirmations = loaded.affirmations.filter((item) => item.id !== "aff-zen-1");
+    persist(loaded);
+    expect(loadSaved(now).affirmations.some((item) => item.id === "aff-zen-1")).toBe(false);
+    expect(loadSaved(now).affirmations.filter((item) => item.id === "aff-dao-1")).toHaveLength(1);
+  });
+
   it("keeps an old plan and history while adding V2 fields", () => {
     const now = new Date("2026-11-26T12:00:00Z");
     localStorage.setItem(STORAGE_KEY, JSON.stringify({

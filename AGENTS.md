@@ -37,4 +37,5 @@ use the editor.
 - PWA is manifest-only for now; add an app-shell service worker only via the guarded vite-plugin-pwa approach.
 - i18n: Chinese is the source language; English is applied by `LangLayer` translating rendered text via `src/lib/evening/i18n.ts` (dictionary + patterns). Add an English entry there for every new Chinese UI string — keeps components untouched and Chinese copy authoritative.
 - Controlled affirmation input values use the active language and the shared translation dictionary explicitly; switching language must not rewrite saved source records because DOM text translation cannot translate input values.
+- Starter-library revisions migrate once by an edition marker, retaining edited records and selections and never restoring previously deleted entries on later loads.
 - Daily books use a separate versioned localStorage library of extracted text and progress; import PDF.js and EPUB parsing only on upload, never execute book markup, and exclude original book text from UI translation so private sources remain intact and parsing stays out of SSR.
